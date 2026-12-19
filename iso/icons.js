@@ -259,4 +259,76 @@ export const ICONS = {
   guard: (g, el) => el("path", { d: "M0 -9 8 -6V0C8 5 4 8 0 9C-4 8-8 5-8 0V-6ZM-4 0H4" }, g),
   // wrench (tool / MCP server)
   tool: (g, el) => el("path", { d: "M3 -9A5 5 0 0 0-2 -2L-9 5A2 2 0 0 0-6 8L1 1A5 5 0 0 0 8 -4L5 -1 2 -2 1 -5Z" }, g),
+
+  // ── Compute / clients extras ─────────────────────────────────────────────────
+  // microchip (IoT device)
+  chip: (g, el) => {
+    el("rect", { x: -6, y: -6, width: 12, height: 12, rx: 1.5 }, g);
+    el("rect", { x: -2.5, y: -2.5, width: 5, height: 5 }, g);
+    el("path", { d: "M-3 -6V-9M3 -6V-9M-3 6V9M3 6V9M-6 -3H-9M-6 3H-9M6 -3H9M6 3H9" }, g);
+  },
+  // clock (scheduler / cron)
+  clock: (g, el) => {
+    el("circle", { cx: 0, cy: 0, r: 8.5 }, g);
+    el("path", { d: "M0 -5V0L4 3" }, g);
+  },
+  // window with a stacked layer behind it (virtual machine)
+  vm: (g, el) => {
+    el("rect", { x: -9, y: -6, width: 15, height: 13, rx: 1.5 }, g);
+    el("path", { d: "M-6 -6V-9H9V4H6M-9 -2H6" }, g);
+  },
+
+  // ── Network extras (2) ───────────────────────────────────────────────────────
+  // speed gauge (rate limiter / throttling)
+  gauge: (g, el) => el("path", { d: "M-9 5A9 9 0 1 1 9 5M0 3 5 -5M-6 1H-4M6 1H4M0 -6V-4" }, g),
+  // client → proxy box → backends (reverse proxy)
+  proxy: (g, el) => {
+    el("rect", { x: -3, y: -4, width: 6, height: 8, rx: 1 }, g);
+    el("path", { d: "M-10 0H-3M3 -2 9 -7M3 0H9M3 2 9 7" }, g);
+  },
+  // nodes all linked to each other (service mesh)
+  mesh: (g, el) => {
+    const P = [[0, -8], [7.5, -2.5], [4.5, 7], [-4.5, 7], [-7.5, -2.5]];
+    el("path", { d: P.map((a, i) => P.slice(i + 1).map((b) => `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`).join("")).join("") }, g);
+    for (const [cx, cy] of P) el("circle", { cx, cy, r: 2, fill: "#fff" }, g);
+  },
+
+  // ── Data extras ──────────────────────────────────────────────────────────────
+  // key → value pair (key-value store)
+  kv: (g, el) => {
+    el("circle", { cx: -6, cy: 0, r: 3 }, g);
+    el("path", { d: "M-3 0H0M-1 -2 1 0-1 2" }, g);
+    el("rect", { x: 2, y: -4, width: 8, height: 8, rx: 1 }, g);
+  },
+  // building with roof and shelves (data warehouse)
+  warehouse: (g, el) => el("path", { d: "M-9 9V-3L0 -9 9 -3V9ZM-5 9V1H5V9M-5 5H5" }, g),
+  // waves in a basin (data lake)
+  lake: (g, el) => el("path", { d: "M-9 -4C-6 -7-3 -1 0 -4S6 -7 9 -4M-9 1C-6 -2-3 4 0 1S6 -2 9 1M-8 6H8" }, g),
+  // nodes joined by edges (graph database)
+  graph: (g, el) => {
+    el("path", { d: "M-6 -5 5 -6M-6 -5-3 6M5 -6-3 6M5 -6 7 4M-3 6 7 4" }, g);
+    for (const [cx, cy] of [[-6, -5], [5, -6], [-3, 6], [7, 4]]) el("circle", { cx, cy, r: 2.2, fill: "#fff" }, g);
+  },
+  // extract → transform → load (ETL pipeline)
+  pipeline: (g, el) => {
+    for (const x of [-10, -2.5, 5]) el("rect", { x, y: -3, width: 5, height: 6, rx: 1 }, g);
+    el("path", { d: "M-5 0H-2.5M2.5 0H5" }, g);
+  },
+
+  // ── Security ─────────────────────────────────────────────────────────────────
+  // safe with a dial (secrets vault)
+  vault: (g, el) => {
+    el("rect", { x: -9, y: -8, width: 18, height: 16, rx: 2 }, g);
+    el("circle", { cx: 0, cy: 0, r: 4 }, g);
+    el("path", { d: "M0 -4V-2M4 0H2M-6 8V10M6 8V10" }, g);
+  },
+  // ID badge (identity provider / SSO)
+  idcard: (g, el) => {
+    el("rect", { x: -10, y: -7, width: 20, height: 14, rx: 2 }, g);
+    el("circle", { cx: -4, cy: -1, r: 2.5 }, g);
+    el("path", { d: "M-8 5A4 3 0 0 1 0 5M2 -2H7M2 2H6" }, g);
+  },
+  // ── DevOps ───────────────────────────────────────────────────────────────────
+  // infinity loop (CI/CD)
+  cicd: (g, el) => el("path", { d: "M0 0C-3 -5-9 -5-9 0S-3 5 0 0 9 -5 9 0 3 5 0 0Z" }, g),
 };

@@ -264,6 +264,17 @@ export function browserWindow(g, x = 0, y = 0) {
   el("rect", { x: W / 2 + 2, y: -H + 29, width: (W - 14) / 2, height: H - 34, rx: 1.5, fill: "#cfdcf8" }, f);
 }
 
+/** A tablet standing upright (landscape); (x, y) = where it touches the ground. */
+export function tablet(g, x = 0, y = 0) {
+  const p = el("g", { transform: `translate(${x - 24},${y + 12})` }, g);
+  el("polygon", { points: "-5,-3 0,0 0,-38 -5,-41", fill: INK }, p);
+  el("polygon", { points: "0,0 52,-26 52,-64 0,-38", fill: "#3a3a3a", ...EDGE }, p);
+  el("polygon", { points: "4,-4 48,-26 48,-60 4,-38", fill: "#eef2fb" }, p);
+  el("polygon", { points: "9,-13 43,-30 43,-26 9,-9", fill: "#c3b4ef" }, p);
+  el("polygon", { points: "9,-22 32,-33.5 32,-29.5 9,-18", fill: "#c3b4ef" }, p);
+  el("polygon", { points: "9,-31 22,-37.5 22,-33.5 9,-27", fill: "#cfdcf8" }, p);
+}
+
 /**
  * A standing person (user / actor); (x, y) = where the feet touch the ground.
  * @param {Element} g @param {number} x @param {number} y @param {string} [color] block color key for the shirt
