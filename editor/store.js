@@ -5,12 +5,15 @@ import { formatJSON } from "../iso/format.js";
 import { validateDiagram } from "../iso/schema.js";
 import { registry } from "./registry.js";
 
+/** Header every write request carries; tools/serve.js refuses writes without it (CSRF guard). */
+export const WRITE = { "x-iso-studio": "1" };
+
 /** @typedef {import("../iso/schema.js").Diagram} Diagram */
 /** @typedef {import("../iso/schema.js").Page} Page */
 /** @typedef {{kind: "node"|"link"|"label"|"region", id: string} | null} Selection */
 
 export const state = {
-  /** diagram file name (diagrams/<name>.json) */
+  /** diagram file name (diagrams/<name>.json); may be "folder/name" */
   name: "",
   /** @type {Diagram} */
   doc: /** @type {any} */ (null),
@@ -33,6 +36,8 @@ export const state = {
   errors: [],
   /** @type {string[]} */
   diagrams: [],
+  /** @type {{folders: {id: string, name: string|null, color: string|null}[], diagrams: {name: string, title: string, pages: {id: string, name: string}[]}[]}} */
+  tree: { folders: [], diagrams: [] },
   /** right panel tab */
   tab: "inspect",
 };
@@ -149,7 +154,7 @@ export async function save() {
   state.saveState = "saving";
   emit();
   try {
-    const res = await fetch(`/api/diagrams/${state.name}`, { method: "PUT", body: formatJSON(state.doc) });
+    const res = await fetch(`/api/diagrams/${state.name}`, { method: "PUT", headers: WRITE, body: formatJSON(state.doc) });
     if (!res.ok) throw new Error(await res.text());
     state.saveState = "saved";
   } catch (err) {
@@ -165,6 +170,7 @@ export async function save() {
  * @param {{external?: boolean}} [o] external = the file changed on disk; keep the old version in undo.
  */
 export async function load(name, o = {}) {
+  if (!o.external && name !== state.name) await flushSave();
   const res = await fetch(`/api/diagrams/${name}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`diagram "${name}" not found`);
   const text = await res.text();
@@ -202,16 +208,23 @@ export async function load(name, o = {}) {
   emit();
 }
 
+/** Write any pending edit now (before switching or moving the file). */
+export async function flushSave() {
+  if (state.saveState === "unsaved" && state.doc) await save();
+}
+
 export async function listDiagrams() {
-  state.diagrams = await (await fetch("/api/diagrams", { cache: "no-store" })).json();
+  state.tree = await (await fetch("/api/tree", { cache: "no-store" })).json();
+  state.diagrams = state.tree.diagrams.map((d) => d.name);
   return state.diagrams;
 }
 
-/** @param {string} name */
+/** @param {string} name "name" or "folder/name" */
 export async function createDiagram(name) {
+  const base = name.split("/").pop() ?? name;
   /** @type {Diagram} */
-  const doc = { title: name.replace(/[-_]/g, " ").replace(/^\w/, (c) => c.toUpperCase()), pages: [{ id: "page-1", name: "Page 1", nodes: [] }] };
-  const res = await fetch(`/api/diagrams/${name}`, { method: "PUT", body: formatJSON(doc) });
+  const doc = { title: base.replace(/[-_]/g, " ").replace(/^\w/, (c) => c.toUpperCase()), pages: [{ id: "page-1", name: "Page 1", nodes: [] }] };
+  const res = await fetch(`/api/diagrams/${name}?create=1`, { method: "PUT", headers: WRITE, body: formatJSON(doc) });
   if (!res.ok) throw new Error(await res.text());
   await listDiagrams();
   await load(name);

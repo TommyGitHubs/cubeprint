@@ -12,7 +12,7 @@
         { "label": "Order guaranteed", "value": "yes" }
       ],
       "nodes": [
-        { "id": "store", "type": "database", "at": [2, 2], "label": "message store" },
+        { "id": "store", "type": "database", "at": [3, 0], "label": "message store" },
         { "id": "gw1", "type": "gateway", "at": [3, 7], "label": "Gateway 1" },
         { "id": "chat", "type": "service", "at": [7, 7], "label": "Chat\nService", "props": { "replicas": 12, "p99": "40 ms" } },
         { "id": "push", "type": "push", "at": [10, 3] },

@@ -1,4 +1,4 @@
-# Iso Studio — guide for AI agents
+# Cubeprint — guide for AI agents
 
 Isometric system-design diagrams, in the style of a hand-drawn 3D architecture
 lesson. **Plain HTML + JS modules. No build step, no dependencies.**
@@ -14,7 +14,8 @@ npm run validate   # check every diagram + component — run after every edit
 
 | Task | Edit | Don't edit |
 |---|---|---|
-| Draw / change a diagram | `diagrams/<name>.json` | anything else |
+| Draw / change a diagram | `diagrams/<name>.json` or `diagrams/<folder>/<name>.json` | anything else |
+| Group diagrams | a folder `diagrams/<NN-folder>/` (+ optional `_folder.json`) | |
 | New kind of block | new file `components/<type>.js` (copy `components/_template.js`) | `editor/` |
 | New icon for blocks | add a key in `iso/icons.js` | |
 | New color / flow type | `iso/tokens.js` (+ the list in `iso/schema.js` docs if relevant) | |
@@ -22,7 +23,20 @@ npm run validate   # check every diagram + component — run after every edit
 
 Always finish with `npm run validate` and fix every ✗ it prints.
 
-## Diagram files (`diagrams/*.json`)
+## Diagram files (`diagrams/*.json`, `diagrams/<folder>/*.json`)
+
+Diagrams can sit at the top of `diagrams/` or in **one level** of folders (the editor's *Diagrams* tab shows them as a tree):
+
+```
+diagrams/
+  chat-system.json                 → diagram "chat-system"
+  01-the-stakes/                   → folder; the number prefix sets the order ("01 · The Stakes")
+    _folder.json                   → optional: { "name": "The Stakes", "color": "sand" }   (color = a block color key)
+    mobile.json                    → diagram "01-the-stakes/mobile"  (URL ?d=01-the-stakes/mobile)
+```
+Folder and file names follow the id rule below. Files/folders starting with `_` or `.` are not diagrams.
+Import/export (Diagrams tab → ⇅ or a row's ⋯ menu): a single diagram is its plain `.json`; a folder or everything is a
+bundle `{ "isoStudio": "bundle", "version": 1, "folders": [{id, name, color}], "diagrams": { "<folder>/<name>": <diagram> } }`.
 
 Full typed spec: `iso/schema.js` (JSDoc typedefs). Short version:
 
@@ -89,7 +103,7 @@ import { hexBlock } from "../iso/primitives.js";
 export default {
   type: "cdn",                    // MUST equal the file name
   name: "CDN",                    // library label
-  category: "Network",            // Compute | Network | Data | Clients | AWS | AWS Network | Slack | (new group)
+  category: "Network",            // Compute | Network | Data | Clients | AWS | AWS Network | Slack | Atlassian | (new group)
   description: "Content delivery network edge cache.",
   defaults: { label: "CDN", color: "purple" },
   props: { pops: { type: "number", default: 200 } },   // shown in the inspector
@@ -115,7 +129,8 @@ Primitives (`iso/primitives.js`) — compose these, don't draw raw polygons unle
 Icons available: see `iso/icons.js` (server, gateway, bell, sign, db, bolt, queue, lb, search, lambda, cog, globe, file, lock, stream, bucket, user;
 network: nat, arch, hub, plug, shield, link;
 phones (back view): iphone, android, huawei;
-Slack-style: channel, message, thread, dm, mention, bot, app, webhook, slash, workflow, reaction, huddle, key, workspace).
+Slack-style: channel, message, thread, dm, mention, bot, app, webhook, slash, workflow, reaction, huddle, key, workspace;
+AWS extras: fanout, container, bus; Atlassian-style: ticket, test, page, branch).
 Add one there as `name: (g, el) => { el("path", { d: "…" }, g); }` in a 20×20 box centered on 0,0.
 
 Rules: no top-level DOM access in components (they are imported by Node in `validate`), no imports
@@ -123,12 +138,16 @@ outside `iso/`, keep `render` pure (same node → same drawing).
 
 ## Editor (`editor/`)
 - `store.js` — single state + `mutate()` (undo history, autosave via `PUT /api/diagrams/:name`).
-- `canvas.js` — draws a page (`drawScene`) and handles pointer input. Hovering a block shows 4 connection arrows (click → linked copy, drag → link to a block or drop a linked copy).
+- `canvas.js` — draws a page (`drawScene`) and handles pointer input. Hovering a block shows a dashed frame with 4 yellow connection handles (click → linked copy, drag → link to a block or drop a linked copy).
+- `panels/quickadd.js` — hold ⌥ Option over the canvas: floating component palette, drag tiles in; release ⌥ to close.
 - `layout.js` — resizable / collapsible side panels (drag the gutters, `[` `]`), saved in localStorage.
 - `registry.js` — loads `components/*.js` (cache-busted on change).
+- `panels/diagrams.js` — left panel tabs (Diagrams | Components) and the diagrams folder tree: open, move (drag onto a folder), rename, folder color, import / export.
 - `panels/*.js` — topbar, library, stage (KPIs, tools, pages), inspector, steps, source, present.
 - `dom.js` — `h()` element helper and `render()` that keeps input focus.
-- `tools/serve.js` — static server + file API + SSE change events. `tools/validate.js` — CLI checks.
+- `export.js` — Export menu: SVG / PNG / JPG / PDF of the current page (grid on by default, no libraries; the PDF embeds a 2× JPG).
+- `tooltip.js` — hover tooltips: give any element `data-tip` (name) and `data-tip-desc` (description).
+- `tools/serve.js` — localhost-only static server (rejects foreign `Host`/`Origin`; writes need header `X-Iso-Studio: 1`) + file API (`/api/tree`, `/api/diagrams/:folder/:name`, `/api/folders/:id`, `/api/move`) + SSE change events. `tools/tree.js` — diagram folder layout on disk. `tools/validate.js` — CLI checks.
 
 Conventions: ES modules, `// @ts-check` + JSDoc types, no frameworks, no npm packages.
 Files written by the editor are formatted by `iso/format.js` (one node/link per line) — keep that layout when editing by hand, or run `npm run validate -- --format`.

@@ -147,4 +147,43 @@ export const ICONS = {
     el("circle", { cx: 0, cy: -4, r: 4 }, g);
     el("path", { d: "M-7 8A7 7 0 0 1 7 8" }, g);
   },
+
+  // ── AWS extras ───────────────────────────────────────────────────────────────
+  // fan-out: one source, three subscribers (SNS)
+  fanout: (g, el) => {
+    el("circle", { cx: -7, cy: 0, r: 2.6 }, g);
+    el("path", { d: "M-4.5 -1 6 -7M-4.5 0H6M-4.5 1 6 7M3 -8.5 6 -7 4.5 -4M3 -2 6 0 3 2M4.5 4 6 7 3 8.5" }, g);
+  },
+  // container: three stacked boxes (ECS / Fargate)
+  container: (g, el) => {
+    el("rect", { x: -9, y: 1, width: 8, height: 7, rx: 1 }, g);
+    el("rect", { x: 1, y: 1, width: 8, height: 7, rx: 1 }, g);
+    el("rect", { x: -4, y: -8, width: 8, height: 7, rx: 1 }, g);
+    el("path", { d: "M-6 1V4M6 1V4M0 -8V-5" }, g);
+  },
+  // event bus: a rail with producers above and consumers below (EventBridge)
+  bus: (g, el) => {
+    el("path", { d: "M-10 0H10M-6 -8V0M0 -8V0M6 0V8M-2 0V8" }, g);
+    for (const [cx, cy] of [[-6, -8], [0, -8], [6, 8], [-2, 8]]) el("circle", { cx, cy, r: 1.8 }, g);
+  },
+
+  // ── Atlassian-style (generic, no logos) ──────────────────────────────────────
+  // ticket with a check (issue tracker)
+  ticket: (g, el) => {
+    el("path", { d: "M-9 -7H9V-3A3 3 0 0 0 9 3V7H-9V3A3 3 0 0 0 -9 -3Z" }, g);
+    el("path", { d: "M-4 0-1 3 4 -3" }, g);
+  },
+  // clipboard with check rows (test management)
+  test: (g, el) => {
+    el("rect", { x: -7, y: -7, width: 14, height: 16, rx: 1.5 }, g);
+    el("rect", { x: -3, y: -9, width: 6, height: 3.5, rx: 1 }, g);
+    el("path", { d: "M-4.5 -1-3 0.5-0.5 -2M1 -1H4.5M-4.5 4.5-3 6-0.5 3.5M1 4.5H4.5" }, g);
+  },
+  // page with text lines (wiki)
+  page: (g, el) => el("path", { d: "M-7 -9H3L7 -5V9H-7ZM3 -9V-5H7M-4 -3H2M-4 1H4M-4 5H4" }, g),
+  // git branch (repository)
+  branch: (g, el) => {
+    for (const [cx, cy] of [[-5, -7], [-5, 7], [5, -3]]) el("circle", { cx, cy, r: 2.4 }, g);
+    el("path", { d: "M-5 -4.6V4.6M5 -0.6Q5 3 -3 5" }, g);
+  },
 };

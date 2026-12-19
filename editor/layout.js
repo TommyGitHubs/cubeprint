@@ -69,6 +69,11 @@ export function togglePanel(which) {
   commit();
 }
 
+/** Expand a panel if it is collapsed. @param {"lib"|"side"} which */
+export function openPanel(which) {
+  if (which === "lib" ? layout.libCollapsed : layout.sideCollapsed) togglePanel(which);
+}
+
 /** @param {HTMLElement} gutter @param {"lib"|"side"} which */
 function wireGutter(gutter, which) {
   const fold = /** @type {HTMLElement} */ (gutter.querySelector(".fold"));

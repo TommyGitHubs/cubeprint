@@ -267,7 +267,7 @@ function pageView() {
     }, "Delete page") : null,
     h("h3", null, "Shortcuts"),
     h("div", { class: "shortcuts" },
-      ...[["V H C R T", "select · pan · connect · region · label"], ["drag empty", "pan (or Space + drag)"], ["⌘ + scroll", "zoom"], ["F", "fit to screen"], ["⌫", "delete selection"], ["⌘D", "duplicate block"], ["arrows", "move 1 tile"], ["⌘Z / ⇧⌘Z", "undo / redo"], ["dbl-click", "edit label"], ["P", "present"], ["[ / ]", "fold left / right panel"], ["hover ➤", "click: linked copy · drag: connect"], ["corner drag", "resize block"]]
+      ...[["V H C R T", "select · pan · connect · region · label"], ["drag empty", "pan (or Space + drag)"], ["⌘ + scroll", "zoom"], ["F", "fit to screen"], ["⌫", "delete selection"], ["⌘D", "duplicate block"], ["arrows", "move 1 tile"], ["⌘Z / ⇧⌘Z", "undo / redo"], ["dbl-click", "edit label"], ["P", "present"], ["[ / ]", "fold left / right panel"], ["hold ⌥", "component palette · drag in"], ["hover ● handle", "click: linked copy · drag: connect"], ["corner drag", "resize block"]]
         .flatMap(([k, v]) => [h("span", { class: "kbd" }, k), h("span", null, v)])),
     h("div", { class: "note" }, "Everything here is saved to ", h("code", null, `diagrams/${state.name}.json`), ". Edit that file (or let an AI agent do it) and the canvas reloads by itself."),
   ];
