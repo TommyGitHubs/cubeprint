@@ -106,19 +106,11 @@
       "name": "Failure: gateway dies",
       "kpis": [{ "label": "Reconnect", "value": "< 3 s", "tone": "orange" }, { "label": "Messages lost", "value": "0" }],
       "nodes": [
-        { "id": "gw1", "type": "gateway", "at": [3, 6], "label": "Gateway 1" },
-        { "id": "chat", "type": "service", "at": [7, 5], "label": "Chat\nService" },
-        { "id": "gw2", "type": "gateway", "at": [11, 6], "label": "Gateway 2 ✕", "color": "red" },
-        { "id": "bob", "type": "phone", "at": [8, 11], "label": "Bob" },
-        { "id": "sess", "type": "registry", "at": [11, 1], "label": "Sessions" }
+        { "id": "gw1", "type": "gateway", "at": [8, 7], "label": "Gateway 1" },
+        { "id": "database", "type": "database", "at": [8, 2], "label": "context dynamodb" }
       ],
-      "links": [
-        { "from": "gw2", "to": "bob", "style": "dashed", "flow": "message" },
-        { "from": "bob", "to": "gw1", "flow": "message" },
-        { "from": "gw1", "to": "chat", "flow": "message" },
-        { "from": "chat", "to": "sess", "flow": "lookup" }
-      ],
-      "labels": [{ "id": "note", "text": "reconnect + resend from last ack", "at": [3, 11], "tone": "yellow", "icon": "↻" }]
+      "links": [],
+      "labels": []
     }
   ]
 }
