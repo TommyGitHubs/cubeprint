@@ -173,6 +173,12 @@ export const ICONS = {
     el("path", { d: "M-9 -7H9V-3A3 3 0 0 0 9 3V7H-9V3A3 3 0 0 0 -9 -3Z" }, g);
     el("path", { d: "M-4 0-1 3 4 -3" }, g);
   },
+  // clipboard with check rows (test management)
+  test: (g, el) => {
+    el("rect", { x: -7, y: -7, width: 14, height: 16, rx: 1.5 }, g);
+    el("rect", { x: -3, y: -9, width: 6, height: 3.5, rx: 1 }, g);
+    el("path", { d: "M-4.5 -1-3 0.5-0.5 -2M1 -1H4.5M-4.5 4.5-3 6-0.5 3.5M1 4.5H4.5" }, g);
+  },
   // page with text lines (wiki)
   page: (g, el) => el("path", { d: "M-7 -9H3L7 -5V9H-7ZM3 -9V-5H7M-4 -3H2M-4 1H4M-4 5H4" }, g),
   // git branch (repository)

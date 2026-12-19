@@ -130,7 +130,7 @@ Icons available: see `iso/icons.js` (server, gateway, bell, sign, db, bolt, queu
 network: nat, arch, hub, plug, shield, link;
 phones (back view): iphone, android, huawei;
 Slack-style: channel, message, thread, dm, mention, bot, app, webhook, slash, workflow, reaction, huddle, key, workspace;
-AWS extras: fanout, container, bus; Atlassian-style: ticket, page, branch).
+AWS extras: fanout, container, bus; Atlassian-style: ticket, test, page, branch).
 Add one there as `name: (g, el) => { el("path", { d: "…" }, g); }` in a 20×20 box centered on 0,0.
 
 Rules: no top-level DOM access in components (they are imported by Node in `validate`), no imports
