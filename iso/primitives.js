@@ -200,6 +200,39 @@ export function phone(g, x = 0, y = 0) {
   el("polygon", { points: "7,-40 16,-44.5 16,-40.5 7,-36", fill: "#c3b4ef" }, p);
 }
 
+/**
+ * A phone standing upright, seen from the BACK so its camera layout shows.
+ * Brands are told apart by camera layout and body tint only — no logos.
+ * @param {Element} g @param {number} x @param {number} y  where it touches the ground
+ * @param {"iphone"|"android"|"huawei"} brand
+ */
+export function phoneBack(g, x = 0, y = 0, brand = "iphone") {
+  const BODY = { iphone: "#e6e1d8", android: "#d9d2ee", huawei: "#cfe0cf" };
+  const p = el("g", { transform: `translate(${x - 8},${y})` }, g);
+  el("polygon", { points: "-7,-4 0,0 0,-58 -7,-62", fill: INK }, p);
+  // local coords on the back plane: u ∈ [0, 26] across, v ∈ [-58, 0] up → sheared onto the face
+  const f = el("g", { transform: "matrix(1,-0.5,0,1,0,0)" }, p);
+  el("rect", { x: 0, y: -58, width: 26, height: 58, rx: 4, fill: BODY[brand] ?? BODY.iphone, ...EDGE }, f);
+  const lens = (cx, cy, r) => {
+    el("circle", { cx, cy, r, fill: "#3a3a3a", stroke: INK, "stroke-width": 1.2 }, f);
+    el("circle", { cx: cx - r * 0.3, cy: cy - r * 0.3, r: r * 0.28, fill: "#fff", opacity: 0.7 }, f);
+  };
+  const flash = (cx, cy) => el("circle", { cx, cy, r: 1.1, fill: "#fbe6a6", stroke: INK, "stroke-width": 0.8 }, f);
+  if (brand === "android") {
+    for (const cy of [-51, -43.5, -36]) lens(6.5, cy, 3);
+    flash(12.5, -51);
+  } else if (brand === "huawei") {
+    el("circle", { cx: 13, cy: -45, r: 8.5, fill: "#9fb59f", stroke: INK, "stroke-width": 1.5 }, f);
+    for (const [cx, cy] of [[9.8, -48.2], [16.2, -48.2], [9.8, -41.8], [16.2, -41.8]]) lens(cx, cy, 2.3);
+  } else {
+    el("rect", { x: 2.5, y: -55.5, width: 14, height: 14, rx: 3.5, fill: "#cfc8bb", stroke: INK, "stroke-width": 1.4 }, f);
+    lens(6.6, -51.4, 2.9);
+    lens(6.6, -45.6, 2.9);
+    lens(12.4, -48.5, 2.9);
+    flash(13, -53.3);
+  }
+}
+
 /** A desktop monitor standing on the ground at (x, y). */
 export function monitor(g, x = 0, y = 0) {
   const p = el("g", { transform: `translate(${x},${y})` }, g);
