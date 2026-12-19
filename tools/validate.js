@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { validateDiagram } from "../iso/schema.js";
 import { formatJSON } from "../iso/format.js";
-import { listDiagramFiles, listFolders, FOLDER_COLORS } from "./tree.js";
+import { listDiagramFiles, listFolders, findSymlinks, FOLDER_COLORS } from "./tree.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -15,9 +15,18 @@ const doFormat = args.includes("--format");
 const files = args.filter((a) => !a.startsWith("--"));
 let bad = 0;
 
+// ---- symlinks: refused by the server (could point outside the repo), so never commit one ----
+const links = await findSymlinks(ROOT);
+for (const l of links) {
+  bad++;
+  console.log(`✗ ${path.relative(ROOT, l)}\n    is a symlink → ${await fs.readlink(l)} — replace it with a real file`);
+}
+const isLink = new Set(links);
+
 // ---- components ----
 const types = [];
-const compFiles = (await fs.readdir(path.join(ROOT, "components"))).filter((f) => f.endsWith(".js") && !f.startsWith("_"));
+const compFiles = (await fs.readdir(path.join(ROOT, "components")))
+  .filter((f) => f.endsWith(".js") && !f.startsWith("_") && !isLink.has(path.join(ROOT, "components", f)));
 for (const f of compFiles) {
   const want = f.slice(0, -3);
   try {

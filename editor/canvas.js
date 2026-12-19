@@ -676,8 +676,12 @@ function onDrop(e) {
 }
 
 // ------------------------------------------------------------------ export
-/** Standalone SVG of the current page (everything visible). */
-export function exportSVG() {
+/**
+ * Standalone SVG of the current page (everything visible).
+ * @param {{grid?: boolean}} [o] grid: draw the isometric floor grid behind the diagram (default true)
+ */
+export function exportSVG(o = {}) {
+  const withGrid = o.grid ?? true;
   const out = /** @type {SVGSVGElement} */ (/** @type {unknown} */ (el("svg", { xmlns: "http://www.w3.org/2000/svg" })));
   out.appendChild(svg.querySelector("defs")?.cloneNode(true) ?? el("defs"));
   const g = /** @type {SVGGElement} */ (el("g", {}, out));
@@ -694,6 +698,24 @@ export function exportSVG() {
   out.setAttribute("viewBox", `${b.x - pad} ${b.y - pad} ${b.width + pad * 2} ${b.height + pad * 2}`);
   out.setAttribute("width", String(Math.round(b.width + pad * 2)));
   out.setAttribute("height", String(Math.round(b.height + pad * 2)));
-  el("rect", { x: b.x - pad, y: b.y - pad, width: b.width + pad * 2, height: b.height + pad * 2, fill: "#faf6ee" }, out).parentNode?.insertBefore(out.lastChild ?? out, g);
+  const x0 = b.x - pad, y0 = b.y - pad, x1 = b.x + b.width + pad, y1 = b.y + b.height + pad;
+  out.insertBefore(el("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: "#faf6ee" }), g);
+  if (withGrid) {
+    // same lines as the editor floor, only over the exported area (the viewBox crops the rest)
+    const grid = el("g", { stroke: "#e6dfd1", "stroke-width": 1 });
+    const corners = [toGrid(x0, y0), toGrid(x1, y0), toGrid(x0, y1), toGrid(x1, y1)];
+    const lo = (k) => Math.floor(Math.min(...corners.map((c) => c[k]))) - 1;
+    const hi = (k) => Math.ceil(Math.max(...corners.map((c) => c[k]))) + 1;
+    const gx0 = lo("gx"), gx1 = hi("gx"), gy0 = lo("gy"), gy1 = hi("gy");
+    for (let i = gx0; i <= gx1; i++) {
+      const a = toScreen(i - 0.5, gy0 - 0.5), c = toScreen(i - 0.5, gy1 - 0.5);
+      el("line", { x1: a.x, y1: a.y, x2: c.x, y2: c.y }, grid);
+    }
+    for (let j = gy0; j <= gy1; j++) {
+      const a = toScreen(gx0 - 0.5, j - 0.5), c = toScreen(gx1 - 0.5, j - 0.5);
+      el("line", { x1: a.x, y1: a.y, x2: c.x, y2: c.y }, grid);
+    }
+    out.insertBefore(grid, g);
+  }
   return new XMLSerializer().serializeToString(out);
 }

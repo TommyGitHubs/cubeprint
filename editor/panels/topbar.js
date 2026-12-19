@@ -1,9 +1,9 @@
 // @ts-check
 // Top bar: breadcrumb (folder / file → opens the Diagrams tab), title, save state, mode switch, undo/redo, export.
-import { h, render, download } from "../dom.js";
+import { h, render } from "../dom.js";
 import { state, emit, mutate, undo, redo, canUndo, canRedo } from "../store.js";
-import { folderLabel, setLibTab } from "./diagrams.js";
-import { exportSVG } from "../canvas.js";
+import { folderLabel, setLibTab, openMenu } from "./diagrams.js";
+import { exportPage, exportGrid, setExportGrid } from "../export.js";
 import { setMode } from "./present.js";
 
 const SAVE_TEXT = { saved: "● saved", saving: "○ saving…", unsaved: "○ unsaved", error: "✕ save failed", reloaded: "↻ reloaded from disk" };
@@ -38,6 +38,21 @@ export function renderTopbar(root) {
     h("button", { class: "ghost", title: "Undo (⌘Z)", disabled: !canUndo(), onclick: undo }, "↶"),
     h("button", { class: "ghost", title: "Redo (⇧⌘Z)", disabled: !canRedo(), onclick: redo }, "↷"),
     h("button", { class: "btn", onclick: () => { state.tab = "source"; if (present) setMode("design"); emit(); } }, "{ } Source"),
-    h("button", { class: "btn primary", title: "Download the current page as SVG", onclick: () => download(`${state.name}-${state.pageId}.svg`, exportSVG()) }, "⇪ Export SVG"),
+    h("button", { class: "btn primary", "data-tip": "Export", "data-tip-desc": "Download the current page as SVG, PNG, JPG or PDF. The floor grid is included unless you turn it off in this menu.", onclick: exportMenu }, "⇪ Export ▾"),
   );
+}
+
+/** Export menu: grid toggle (stays open) + one item per format. @param {MouseEvent} e */
+function exportMenu(e) {
+  const run = (/** @type {import("../export.js").Format} */ f) => () => exportPage(f).catch((err) => alert(`Export failed: ${err.message}`));
+  openMenu(e, [
+    h("label", { class: "menu-check" },
+      h("input", { type: "checkbox", checked: exportGrid(), onchange: (ev) => setExportGrid(ev.target.checked) }),
+      "Include grid"),
+    "-",
+    ["SVG — vector, editable", run("svg")],
+    ["PNG — image, sharp (2×)", run("png")],
+    ["JPG — image, smaller file", run("jpg")],
+    ["PDF — one page, for docs & print", run("pdf")],
+  ]);
 }

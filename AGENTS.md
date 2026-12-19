@@ -144,7 +144,9 @@ outside `iso/`, keep `render` pure (same node → same drawing).
 - `panels/diagrams.js` — left panel tabs (Diagrams | Components) and the diagrams folder tree: open, move (drag onto a folder), rename, folder color, import / export.
 - `panels/*.js` — topbar, library, stage (KPIs, tools, pages), inspector, steps, source, present.
 - `dom.js` — `h()` element helper and `render()` that keeps input focus.
-- `tools/serve.js` — static server + file API (`/api/tree`, `/api/diagrams/:folder/:name`, `/api/folders/:id`, `/api/move`) + SSE change events. `tools/tree.js` — diagram folder layout on disk. `tools/validate.js` — CLI checks.
+- `export.js` — Export menu: SVG / PNG / JPG / PDF of the current page (grid on by default, no libraries; the PDF embeds a 2× JPG).
+- `tooltip.js` — hover tooltips: give any element `data-tip` (name) and `data-tip-desc` (description).
+- `tools/serve.js` — localhost-only static server (rejects foreign `Host`/`Origin`; writes need header `X-Iso-Studio: 1`) + file API (`/api/tree`, `/api/diagrams/:folder/:name`, `/api/folders/:id`, `/api/move`) + SSE change events. `tools/tree.js` — diagram folder layout on disk. `tools/validate.js` — CLI checks.
 
 Conventions: ES modules, `// @ts-check` + JSDoc types, no frameworks, no npm packages.
 Files written by the editor are formatted by `iso/format.js` (one node/link per line) — keep that layout when editing by hand, or run `npm run validate -- --format`.

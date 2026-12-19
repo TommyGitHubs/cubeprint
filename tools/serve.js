@@ -1,7 +1,7 @@
 // Local dev server for Iso Studio. Zero dependencies.
 //   node tools/serve.js [port]
 //
-// - Serves the project folder (127.0.0.1 only).
+// - Serves the project folder (127.0.0.1 only). Every PUT/POST/DELETE needs the header `X-Iso-Studio: 1`.
 // - GET  /api/components          → ["database.js", ...]   (components/*.js, files starting with _ are skipped)
 // - GET  /api/diagrams            → ["chat-system", "01-the-stakes/mobile", ...]   (see tools/tree.js)
 // - GET  /api/tree                → { folders: [{id, name, color}], diagrams: [{name, title, pages: [{id, name}]}] }
@@ -19,7 +19,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { NAME, FOLDER_COLORS, validName, listFolders, listDiagramFiles } from "./tree.js";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Real path (symlinks resolved), so the "inside the project" checks below compare like with like.
+const ROOT = fs.realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."));
 const PORT = Number(process.env.PORT || process.argv[2] || 5173);
 const HOST = "127.0.0.1";
 const DIAGRAMS = path.join(ROOT, "diagrams");
@@ -40,10 +41,42 @@ const clients = new Set();
 /** Content we wrote ourselves, so the watcher does not echo our own saves back. */
 const lastWritten = new Map();
 
+// Sent with every response: no framing (clickjacking), no MIME sniffing, scripts only from this server.
+// style-src needs 'unsafe-inline' for style="" attributes on SVG; img-src blob: for PNG/JPG/PDF export.
+const SECURITY = {
+  "content-security-policy": [
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+    "font-src 'self'", "connect-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+  ].join("; "),
+  "x-frame-options": "DENY",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "cross-origin-resource-policy": "same-origin",
+};
 const send = (res, code, body, type = "application/json; charset=utf-8") => {
-  res.writeHead(code, { "content-type": type, "cache-control": "no-store" });
+  res.writeHead(code, { ...SECURITY, "content-type": type, "cache-control": "no-store" });
   res.end(body);
 };
+
+/**
+ * Refuse symlinks and anything whose real location is outside `base`, so a symlink committed to the
+ * repo (e.g. diagrams/x.json → ~/.config/app.json) can't be read or overwritten through the editor.
+ * Works for files that don't exist yet (checks the nearest existing parent).
+ * @param {string} abs @param {string} base @returns {Promise<boolean>}
+ */
+async function safePath(abs, base) {
+  const st = await fsp.lstat(abs).catch(() => null);
+  if (st?.isSymbolicLink()) return false;
+  let p = abs;
+  for (;;) {
+    const real = await fsp.realpath(p).catch(() => null);
+    if (real) return real === base || real.startsWith(base + path.sep);
+    const up = path.dirname(p);
+    if (up === p) return false;
+    p = up;
+  }
+}
+const unsafe = (res) => json(res, 403, { error: "refusing a symlink or a path outside the project" });
 const json = (res, code, obj) => send(res, code, JSON.stringify(obj));
 
 const listDir = async (dir, ext) =>
@@ -70,10 +103,29 @@ function broadcast(evt) {
   for (const c of clients) c.write(data);
 }
 
+// Other web pages open in the same browser must not reach this server:
+// - Host must be a loopback name (blocks DNS rebinding, i.e. evil.com resolving to 127.0.0.1);
+// - writes must carry the X-Iso-Studio header, which a cross-site page cannot send
+//   without a CORS preflight this server never answers (blocks CSRF).
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
+const READ = new Set(["GET", "HEAD"]);
+/** @param {http.IncomingMessage} req */
+function allowed(req) {
+  const host = (req.headers.host ?? "").replace(/:\d+$/, "").toLowerCase();
+  if (!LOOPBACK.has(host)) return false;
+  const origin = req.headers.origin;
+  if (origin && origin !== "null") {
+    try { if (!LOOPBACK.has(new URL(origin).hostname.toLowerCase())) return false; } catch { return false; }
+  }
+  return READ.has(req.method ?? "GET") || req.headers["x-iso-studio"] === "1";
+}
+
 const server = http.createServer(async (req, res) => {
   try {
+    if (!allowed(req)) return send(res, 403, "forbidden: Iso Studio only answers its own editor on localhost", "text/plain");
     const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
-    const p = decodeURIComponent(url.pathname);
+    let p;
+    try { p = decodeURIComponent(url.pathname); } catch { return send(res, 400, "bad URL", "text/plain"); }
 
     if (p === "/api/components") return json(res, 200, await listDir("components", ".js"));
     if (p === "/api/diagrams") return json(res, 200, (await listDiagramFiles(DIAGRAMS)).map((d) => d.name));
@@ -92,6 +144,7 @@ const server = http.createServer(async (req, res) => {
     if (p === "/api/move" && req.method === "POST") {
       const { from, to } = JSON.parse(await readBody(req));
       if (!validName(from) || !validName(to)) return json(res, 400, { error: "bad diagram name" });
+      if (!(await safePath(diagramFile(from), DIAGRAMS)) || !(await safePath(diagramFile(to), DIAGRAMS))) return unsafe(res);
       if (!(await exists(diagramFile(from)))) return json(res, 404, { error: "not found" });
       if (await exists(diagramFile(to))) return json(res, 409, { error: `${to}.json already exists` });
       await fsp.mkdir(path.dirname(diagramFile(to)), { recursive: true });
@@ -103,6 +156,7 @@ const server = http.createServer(async (req, res) => {
     if (f) {
       if (!NAME.test(f[1])) return json(res, 400, { error: "bad folder name" });
       const dir = path.join(DIAGRAMS, f[1]);
+      if (!(await safePath(dir, DIAGRAMS))) return unsafe(res);
       if (req.method === "PUT") {
         const meta = JSON.parse((await readBody(req)) || "{}");
         const out = {};
@@ -125,6 +179,7 @@ const server = http.createServer(async (req, res) => {
     if (m) {
       if (!validName(m[1])) return json(res, 400, { error: "bad diagram name" });
       const file = diagramFile(m[1]);
+      if (!(await safePath(file, DIAGRAMS))) return unsafe(res);
       if (req.method === "GET") {
         try {
           return send(res, 200, await fsp.readFile(file, "utf8"));
@@ -145,7 +200,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === "/api/events") {
-      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
+      res.writeHead(200, { ...SECURITY, "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
       res.write(": connected\n\n");
       clients.add(res);
       req.on("close", () => clients.delete(res));
@@ -156,6 +211,8 @@ const server = http.createServer(async (req, res) => {
     const rel = p === "/" ? "/index.html" : p;
     const file = path.join(ROOT, rel);
     if (!file.startsWith(ROOT + path.sep) || rel.includes("/.")) return send(res, 403, "forbidden", "text/plain");
+    if (!(await exists(file))) return send(res, 404, "not found", "text/plain");
+    if (!(await safePath(file, ROOT))) return send(res, 403, "forbidden", "text/plain");
     const data = await fsp.readFile(file);
     send(res, 200, data, MIME[path.extname(file)] ?? "application/octet-stream");
   } catch (err) {

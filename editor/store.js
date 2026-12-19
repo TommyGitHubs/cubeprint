@@ -5,6 +5,9 @@ import { formatJSON } from "../iso/format.js";
 import { validateDiagram } from "../iso/schema.js";
 import { registry } from "./registry.js";
 
+/** Header every write request carries; tools/serve.js refuses writes without it (CSRF guard). */
+export const WRITE = { "x-iso-studio": "1" };
+
 /** @typedef {import("../iso/schema.js").Diagram} Diagram */
 /** @typedef {import("../iso/schema.js").Page} Page */
 /** @typedef {{kind: "node"|"link"|"label"|"region", id: string} | null} Selection */
@@ -151,7 +154,7 @@ export async function save() {
   state.saveState = "saving";
   emit();
   try {
-    const res = await fetch(`/api/diagrams/${state.name}`, { method: "PUT", body: formatJSON(state.doc) });
+    const res = await fetch(`/api/diagrams/${state.name}`, { method: "PUT", headers: WRITE, body: formatJSON(state.doc) });
     if (!res.ok) throw new Error(await res.text());
     state.saveState = "saved";
   } catch (err) {
@@ -221,7 +224,7 @@ export async function createDiagram(name) {
   const base = name.split("/").pop() ?? name;
   /** @type {Diagram} */
   const doc = { title: base.replace(/[-_]/g, " ").replace(/^\w/, (c) => c.toUpperCase()), pages: [{ id: "page-1", name: "Page 1", nodes: [] }] };
-  const res = await fetch(`/api/diagrams/${name}?create=1`, { method: "PUT", body: formatJSON(doc) });
+  const res = await fetch(`/api/diagrams/${name}?create=1`, { method: "PUT", headers: WRITE, body: formatJSON(doc) });
   if (!res.ok) throw new Error(await res.text());
   await listDiagrams();
   await load(name);

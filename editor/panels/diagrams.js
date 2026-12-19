@@ -5,7 +5,7 @@
 //   ⇣ Import: diagram .json files or .iso.json bundles · ⇡ Export: a diagram (.json), a folder or everything (bundle)
 // The left panel's two tabs (Diagrams | Components) are switched here too.
 import { h, render, download } from "../dom.js";
-import { state, emit, load, setPage, listDiagrams, createDiagram, flushSave } from "../store.js";
+import { state, emit, load, setPage, listDiagrams, createDiagram, flushSave, WRITE } from "../store.js";
 import { registry } from "../registry.js";
 import { fit } from "../canvas.js";
 import { openPanel } from "../layout.js";
@@ -80,7 +80,7 @@ function notify(msg) {
 }
 
 async function api(url, init) {
-  const res = await fetch(url, init);
+  const res = await fetch(url, { ...init, headers: { ...WRITE, ...init?.headers } });
   if (!res.ok) {
     let msg = res.statusText;
     try { msg = (await res.json()).error ?? msg; } catch { /* not json */ }
@@ -271,7 +271,7 @@ window.addEventListener("pointerdown", (e) => { if (menuEl && !menuEl.contains(/
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 
 /** @param {MouseEvent} e @param {any[]} items  [label, fn] | "-" | HTMLElement */
-function openMenu(e, items) {
+export function openMenu(e, items) {
   e.preventDefault();
   e.stopPropagation();
   closeMenu();
@@ -306,6 +306,18 @@ const diagramMenu = (e, name) => openMenu(e, [
   "-",
   ["⇡ Export diagram (.json)", () => exportDiagram(name)],
 ]);
+
+// 20×20 stroke icons for the tree's tool buttons (drawn with currentColor).
+const TOOL_ICONS = {
+  folderPlus: '<path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.7 1.8H16a1.5 1.5 0 0 1 1.5 1.5v7.2A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M10 8.6v5M7.5 11.1h5"/>',
+  filePlus: '<path d="M11.5 2.5H5.5A1.5 1.5 0 0 0 4 4v12a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 16V7z"/><path d="M11.5 2.5V7H16"/><path d="M10 9.5v5M7.5 12h5"/>',
+  importExport: '<path d="M6.5 3v11M3.5 11l3 3 3-3"/><path d="M13.5 17V6M10.5 9l3-3 3 3"/>',
+};
+
+/** Icon button with a hover tooltip (name + description). */
+const toolButton = (/** @type {keyof typeof TOOL_ICONS} */ icon, name, desc, onclick) =>
+  h("button", { class: "tool-btn", "aria-label": name, "data-tip": name, "data-tip-desc": desc, onclick },
+    h("span", { class: "tool-ico", html: `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${TOOL_ICONS[icon]}</svg>` }));
 
 const headMenu = (e) => openMenu(e, [
   ["⇣ Import diagrams / bundle…", () => pickFiles("", true)],
@@ -402,15 +414,15 @@ export function renderTree(root) {
     h("div", { class: "tree-head" },
       h("h3", null, "Diagrams", h("span", null, `${state.diagrams.length}`)),
       h("div", { class: "tree-tools" },
-        h("button", { class: "mini", title: "New folder", onclick: newFolder }, "＋📁"),
-        h("button", { class: "mini", title: "New diagram (top level)", onclick: () => newDiagram("") }, "＋"),
-        h("button", { class: "mini", title: "Import / export", onclick: headMenu }, "⇅"))),
+        toolButton("folderPlus", "New folder", "Create a folder to group diagrams. Drag a diagram onto it to move it in.", newFolder),
+        toolButton("filePlus", "New diagram", "Create an empty diagram at the top level. To add one inside a folder, use the ＋ on that folder's row.", () => newDiagram("")),
+        toolButton("importExport", "Import / Export", "Import a diagram or bundle (.json), or export the current diagram or everything.", headMenu))),
     h("input", {
       placeholder: "⌕ Search diagrams…", value: query, "data-bind": "tree-search",
       oninput: (e) => { query = e.target.value; renderTree(root); },
     }),
     h("div", { class: "tree-scroll" }, folders, top,
-      !state.diagrams.length ? h("div", { class: "muted" }, "No diagrams yet — ＋ to create one, or ⇅ to import.") : null),
+      !state.diagrams.length ? h("div", { class: "muted" }, "No diagrams yet — use New diagram or Import / Export above.") : null),
     h("div", { class: "tree-foot" }, "drag ⇢ folder to move · right-click for more · hold ", h("kbd", null, "⌥"), " for components"),
   );
 }

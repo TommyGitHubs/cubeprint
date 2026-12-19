@@ -14,6 +14,7 @@ import { inspectorView } from "./panels/inspector.js";
 import { stepsView } from "./panels/steps.js";
 import { sourceView } from "./panels/source.js";
 import { mountLayout, togglePanel } from "./layout.js";
+import { mountTooltip } from "./tooltip.js";
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -128,6 +129,7 @@ function connectEvents() {
 // ---------- boot ----------
 async function boot() {
   mountLayout();
+  mountTooltip();
   mountCanvas(/** @type {SVGSVGElement} */ (/** @type {unknown} */ ($("canvas"))));
   mountQuickAdd(/** @type {HTMLElement} */ ($("canvas").parentElement));
   await registry.load();
@@ -151,5 +153,8 @@ async function boot() {
 
 boot().catch((err) => {
   console.error(err);
-  document.body.innerHTML = `<pre style="padding:20px;color:#9b2c22">Iso Studio failed to start:\n${err.stack ?? err}\n\nRun it with: npm run dev</pre>`;
+  const pre = document.createElement("pre");
+  pre.style.cssText = "padding:20px;color:#9b2c22";
+  pre.textContent = `Iso Studio failed to start:\n${err?.stack ?? err}\n\nRun it with: npm run dev`;
+  document.body.replaceChildren(pre);
 });

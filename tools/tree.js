@@ -6,7 +6,8 @@
 //       _folder.json              → { "name": "The Stakes", "color": "sand" }  (optional)
 //       mobile.json               → name "01-the-stakes/mobile"
 //
-// One level of folders. Every path segment matches NAME; files/folders starting with _ or . are skipped.
+// One level of folders. Every path segment matches NAME; files/folders starting with _ or . are skipped,
+// and so are symlinks (Dirent.isFile/isDirectory are false for them) — see safePath in serve.js.
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -38,10 +39,25 @@ export async function listDiagramFiles(dir) {
     if (!visible(e.name)) continue;
     if (e.isFile() && e.name.endsWith(".json") && NAME.test(e.name.slice(0, -5))) out.push({ name: e.name.slice(0, -5), file: path.join(dir, e.name) });
     else if (e.isDirectory() && NAME.test(e.name)) {
-      for (const f of await fs.readdir(path.join(dir, e.name))) {
-        if (visible(f) && f.endsWith(".json") && NAME.test(f.slice(0, -5))) out.push({ name: `${e.name}/${f.slice(0, -5)}`, file: path.join(dir, e.name, f) });
+      for (const f of await fs.readdir(path.join(dir, e.name), { withFileTypes: true })) {
+        if (f.isFile() && visible(f.name) && f.name.endsWith(".json") && NAME.test(f.name.slice(0, -5))) out.push({ name: `${e.name}/${f.name.slice(0, -5)}`, file: path.join(dir, e.name, f.name) });
       }
     }
   }
   return out.sort((a, b) => (a.name.includes("/") ? 1 : 0) - (b.name.includes("/") ? 1 : 0) || a.name.localeCompare(b.name));
+}
+
+/**
+ * Every symlink under `dir` (recursive, skipping dot-folders). Symlinks are refused by the server
+ * and reported by validate, because one committed to git could point at a file outside the repo.
+ * @param {string} dir @returns {Promise<string[]>}
+ */
+export async function findSymlinks(dir) {
+  const out = [];
+  for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    const p = path.join(dir, e.name);
+    if (e.isSymbolicLink()) out.push(p);
+    else if (e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules") out.push(...(await findSymlinks(p)));
+  }
+  return out;
 }

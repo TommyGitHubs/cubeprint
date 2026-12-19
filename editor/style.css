@@ -100,7 +100,15 @@ h3 { margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercas
 /* diagrams tree */
 .tree-head { display: flex; align-items: center; gap: 8px; }
 .tree-head h3 { flex: 1; }
-.tree-tools { display: flex; gap: 4px; }
+.tree-tools { display: flex; gap: 6px; }
+.tool-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1.5px solid var(--soft); background: var(--card); color: var(--ink); border-radius: 9px; cursor: pointer; transition: border-color .12s, background .12s; }
+.tool-btn:hover { border-color: var(--line); background: var(--paper); }
+.tool-btn:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
+.tool-ico { display: flex; }
+.tip { position: fixed; z-index: 1000; max-width: 240px; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: #f6f1e7; font-size: 11.5px; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,.18); pointer-events: none; opacity: 0; transform: translateY(-2px); transition: opacity .12s, transform .12s; left: -9999px; top: 0; }
+.tip.show { opacity: 1; transform: none; }
+.tip strong { display: block; font-weight: 700; color: #fff; }
+.tip span { display: block; margin-top: 2px; color: #d8d1c4; }
 .mini { border: 1.5px solid var(--soft); background: var(--card); border-radius: 7px; min-width: 26px; height: 24px; padding: 0 5px; font-size: 11.5px; font-weight: 700; }
 .mini:hover { border-color: var(--line); }
 .tree-scroll { overflow: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1px; padding-right: 2px; }
@@ -275,3 +283,6 @@ body.present .narration { display: flex; flex-direction: column; gap: 12px; padd
 .diff { display: flex; gap: 5px; flex-wrap: wrap; }
 .diff span { font-size: 10.5px; border-radius: 4px; padding: 1px 6px; background: #dff0d3; }
 .diff span.anim { background: #e6defa; }
+.menu .menu-check { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 6px; cursor: pointer; user-select: none; }
+.menu .menu-check:hover { background: #efe7d8; }
+.menu .menu-check input { margin: 0; accent-color: var(--green-d); }
