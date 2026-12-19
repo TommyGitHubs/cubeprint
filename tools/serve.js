@@ -1,4 +1,4 @@
-// Local dev server for Iso Studio. Zero dependencies.
+// Local dev server for Cubeprint. Zero dependencies.
 //   node tools/serve.js [port]
 //
 // - Serves the project folder (127.0.0.1 only). Every PUT/POST/DELETE needs the header `X-Iso-Studio: 1`.
@@ -122,7 +122,7 @@ function allowed(req) {
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (!allowed(req)) return send(res, 403, "forbidden: Iso Studio only answers its own editor on localhost", "text/plain");
+    if (!allowed(req)) return send(res, 403, "forbidden: Cubeprint only answers its own editor on localhost", "text/plain");
     const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
     let p;
     try { p = decodeURIComponent(url.pathname); } catch { return send(res, 400, "bad URL", "text/plain"); }
@@ -251,4 +251,4 @@ for (const [dir, kind] of [["diagrams", "diagrams"], ["components", "components"
 }
 fs.watch(path.join(ROOT, "index.html"), () => broadcast({ kind: "app", file: "index.html" }));
 
-server.listen(PORT, HOST, () => console.log(`Iso Studio → http://${HOST}:${PORT}`));
+server.listen(PORT, HOST, () => console.log(`Cubeprint → http://${HOST}:${PORT}`));

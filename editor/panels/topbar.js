@@ -13,8 +13,8 @@ export function renderTopbar(root) {
   const present = state.mode === "present";
   render(root,
     h("div", { class: "logo" },
-      h("span", { html: '<svg width="24" height="24" viewBox="0 0 26 26"><path d="M13 3 23 8.5 13 14 3 8.5Z" fill="#b9dea0" stroke="#232323" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 8.5V17l10 5.5V14ZM23 8.5V17l-10 5.5V14Z" fill="#7fb865" stroke="#232323" stroke-width="1.6" stroke-linejoin="round"/></svg>', style: { display: "flex" } }),
-      "Iso ", h("b", null, "Studio")),
+      h("img", { src: "brand/logo.svg", width: 28, height: 28, alt: "" }),
+      h("span", null, "Cube", h("b", null, "print"))),
     h("div", { class: "doc" },
       h("button", {
         class: "crumb", title: `diagrams/${state.name}.json — click to browse diagrams`,

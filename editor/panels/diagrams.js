@@ -212,7 +212,7 @@ async function exportBundle(folder) {
     const diagrams = {};
     for (const n of names) diagrams[n] = await readDoc(n);
     const bundle = { isoStudio: "bundle", version: 1, exported: new Date().toISOString(), folders, diagrams };
-    download(`${folder ? folder : "iso-studio-diagrams"}.iso.json`, JSON.stringify(bundle, null, 2) + "\n", "application/json");
+    download(`${folder ? folder : "cubeprint-diagrams"}.iso.json`, JSON.stringify(bundle, null, 2) + "\n", "application/json");
     notify(`⇡ Exported ${names.length} diagram${names.length > 1 ? "s" : ""}`);
   });
 }

@@ -155,6 +155,6 @@ boot().catch((err) => {
   console.error(err);
   const pre = document.createElement("pre");
   pre.style.cssText = "padding:20px;color:#9b2c22";
-  pre.textContent = `Iso Studio failed to start:\n${err?.stack ?? err}\n\nRun it with: npm run dev`;
+  pre.textContent = `Cubeprint failed to start:\n${err?.stack ?? err}\n\nRun it with: npm run dev`;
   document.body.replaceChildren(pre);
 });

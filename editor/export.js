@@ -76,7 +76,7 @@ function jpegToPDF(jpg, pxW, pxH, title) {
     [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`],
     [`<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`, jpg, "\nendstream"],
     [`<< /Length ${content.length} >>\nstream\n${content}\nendstream`],
-    [`<< /Title (${safeTitle}) /Producer (Iso Studio) >>`],
+    [`<< /Title (${safeTitle}) /Producer (Cubeprint) >>`],
   ];
   /** @type {Uint8Array[]} */
   const chunks = [];

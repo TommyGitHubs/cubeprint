@@ -57,7 +57,7 @@ input[type="checkbox"] { width: auto; }
 .seg button { border: 0; background: var(--card); padding: 6px 12px; white-space: nowrap; }
 .seg button + button { border-left: 1.5px solid var(--line); }
 @media (max-width: 1180px) { .topbar .save { display: none; } .doc .title { max-width: 160px; } }
-@media (max-width: 980px) { .logo b, .doc .title { display: none; } .topbar { gap: 6px; } }
+@media (max-width: 980px) { .logo span, .doc .title { display: none; } .topbar { gap: 6px; } }
 .seg button.on { background: var(--green); font-weight: 700; }
 .btn { border: 1.5px solid var(--line); background: var(--card); border-radius: 9px; padding: 6px 11px; box-shadow: 2px 2px 0 var(--line); display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--line); }

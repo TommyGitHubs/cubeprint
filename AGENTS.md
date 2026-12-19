@@ -1,4 +1,4 @@
-# Iso Studio — guide for AI agents
+# Cubeprint — guide for AI agents
 
 Isometric system-design diagrams, in the style of a hand-drawn 3D architecture
 lesson. **Plain HTML + JS modules. No build step, no dependencies.**

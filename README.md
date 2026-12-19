@@ -1,81 +1,82 @@
-# Iso Studio
+# Cubeprint
 
-Vẽ sơ đồ system design kiểu isometric 3D (khối lục giác, DB hình trụ, điện thoại trên bệ,
-chấm packet chạy dọc dây), có nhiều page như draw.io và chế độ Present đi từng step.
+Draw isometric 3D system-design diagrams (hex blocks, cylinder databases, phones on pedestals,
+packets moving along the wires), with multiple pages like draw.io and a Present mode that walks through steps.
 
-**HTML + JS thuần, không build, không cài thư viện.** Chỉ cần Node ≥ 20.
+**Plain HTML + JS. No build step, no dependencies.** All you need is Node ≥ 20.
 
 ```bash
-npm run dev        # mở http://127.0.0.1:5173
-npm run validate   # kiểm tra diagrams/*.json và components/*.js
+npm run dev        # opens http://127.0.0.1:5173
+npm run validate   # checks diagrams/*.json and components/*.js
 ```
 
-## Cách dùng
+## Usage
 
-| Việc | Làm thế nào |
+| Task | How |
 |---|---|
-| Thêm khối | Kéo từ thư viện bên trái vào canvas, hoặc bấm vào ô |
-| Nối dây | Phím **C**, bấm khối A rồi khối B (giữ Shift để nối liên tiếp) |
-| Vùng / nhãn | Phím **R** kéo trên lưới · phím **T** bấm để đặt nhãn |
-| Sửa | Chọn rồi chỉnh ở tab **Inspect**; double-click để sửa label |
-| Page | Tab dưới canvas, **+ Page**, double-click để đổi tên |
-| Step | Tab **Steps**: thêm step, chọn step rồi thêm khối → khối xuất hiện ở step đó |
-| Trình chiếu | **▶ Present** (phím P), ← → để chuyển step, Esc để thoát |
-| Xuất ảnh | **⇪ Export ▾** → SVG, PNG, JPG hoặc PDF (mặc định có grid; bỏ tick *Include grid* để tắt) |
+| Add a block | Drag it from the library on the left onto the canvas, or click its tile |
+| Connect blocks | Press **C**, click block A then block B (hold Shift to keep connecting) |
+| Region / label | Press **R** and drag on the grid · press **T** and click to place a label |
+| Edit | Select it and change it in the **Inspect** tab; double-click to edit the label |
+| Pages | Tabs below the canvas, **+ Page**, double-click to rename |
+| Steps | **Steps** tab: add a step, select it, then add blocks → they appear at that step |
+| Present | **▶ Present** (key P), ← → to change step, Esc to exit |
+| Export an image | **⇪ Export ▾** → SVG, PNG, JPG or PDF (grid included by default; untick *Include grid* to hide it) |
 
-Mọi thay đổi tự lưu vào `diagrams/<tên>.json`.
+Every change is saved automatically to `diagrams/<name>.json`.
 
-## Dùng trong team (qua git)
+## Using it as a team (via git)
 
-Mỗi người tự chạy editor trên máy mình; sơ đồ được chia sẻ qua repo git này. Không có server chung.
+Everyone runs the editor on their own machine; diagrams are shared through this git repo. There is no shared server.
 
-1. Cài [Node ≥ 20](https://nodejs.org), rồi `git clone` repo và `npm run dev`.
-2. Mở `http://127.0.0.1:5173` (hoặc `localhost:5173`). Không cần `npm install`.
-3. Vẽ xong: `npm run validate`, rồi commit file trong `diagrams/` và mở pull request như code bình thường.
-4. Trước khi sửa một sơ đồ người khác cũng đang sửa, `git pull` trước. Mỗi node/link nằm trên một dòng
-   (`iso/format.js`), nên conflict thường nhỏ và sửa tay được; sửa xong chạy `npm run validate -- --format`.
+1. Install [Node ≥ 20](https://nodejs.org), then `git clone` the repo and run `npm run dev`.
+2. Open `http://127.0.0.1:5173` (or `localhost:5173`). No `npm install` needed.
+3. When you're done drawing: run `npm run validate`, then commit the files in `diagrams/` and open a pull request like any other code change.
+4. Before editing a diagram someone else is also working on, `git pull` first. Each node/link sits on its own line
+   (`iso/format.js`), so conflicts are usually small and easy to fix by hand; afterwards run `npm run validate -- --format`.
 
-Lưu ý:
-- Server chỉ nghe `127.0.0.1`, đồng nghiệp **không** mở được editor của bạn qua mạng — gửi họ link PR hoặc file SVG.
-- Server từ chối request đến từ trang web khác (kiểm tra `Host`/`Origin`, lệnh ghi phải có header `X-Iso-Studio: 1`).
-  Script tự viết muốn ghi qua API thì thêm header đó; còn sửa file `diagrams/*.json` trực tiếp thì không cần.
-- Server không đi theo symlink và không cho editor bị nhúng vào trang khác (chống clickjacking).
-  Đừng commit symlink — `npm run validate` sẽ báo lỗi.
-- Font: editor dùng JetBrains Mono nếu máy đã cài, không thì dùng font monospace của hệ thống. Không tải gì từ internet.
+Notes:
+- The server only listens on `127.0.0.1`, so colleagues **cannot** open your editor over the network — send them a PR link or an SVG file.
+- The server rejects requests coming from other websites (it checks `Host`/`Origin`, and writes must carry the header `X-Iso-Studio: 1`).
+  A script of your own that writes through the API must add that header; editing `diagrams/*.json` files directly doesn't need it.
+- The server does not follow symlinks and does not allow the editor to be embedded in other pages (clickjacking protection).
+  Don't commit symlinks — `npm run validate` will flag them.
+- Font: the editor uses JetBrains Mono if it's installed, otherwise the system monospace font. Nothing is downloaded from the internet.
 
-### Review pull request
+### Reviewing pull requests
 
-| PR sửa | Là gì | Review thế nào |
+| PR changes | What it is | How to review |
 |---|---|---|
-| `diagrams/**/*.json` | Dữ liệu thuần — editor không chạy được gì từ đây | Xem nội dung sơ đồ là đủ |
-| `components/`, `iso/`, `editor/`, `tools/`, `index.html`, `package.json` | **Code thật**: chạy trong trình duyệt, và `npm run validate` import `components/` trong Node với toàn quyền trên máy bạn | Review như code, **trước khi** pull về và chạy `npm run dev` / `validate` |
+| `diagrams/**/*.json` | Plain data — the editor can't run anything from it | Reviewing the diagram content is enough |
+| `components/`, `iso/`, `editor/`, `tools/`, `index.html`, `package.json` | **Real code**: runs in the browser, and `npm run validate` imports `components/` in Node with full access to your machine | Review it like code, **before** pulling it and running `npm run dev` / `validate` |
 
-Gợi ý: đặt `CODEOWNERS` cho các thư mục code ở trên để mọi PR chạm vào chúng cần người duyệt.
-Sơ đồ mô tả kiến trúc nội bộ — giữ repo **private** và chỉ cấp quyền cho người cần.
+Tip: set up `CODEOWNERS` for the code folders above so every PR touching them needs an approver.
+Diagrams describe internal architecture — keep the repo **private** and only grant access to people who need it.
 
-## Làm việc với AI
+## Working with AI
 
-Không có AI gắn trong app. Thay vào đó, mã nguồn được tổ chức để AI agent (Claude Code, …) sửa file trực tiếp:
+There is no AI built into the app. Instead, the source is laid out so that AI agents (Claude Code, …) can edit the files directly:
 
-- Sơ đồ là **JSON** (`diagrams/`) — AI viết/sửa, editor tự reload.
-- Component là **một file nhỏ** (`components/`) ghép từ khối dựng sẵn trong `iso/primitives.js`.
-- `npm run validate` báo lỗi cụ thể để AI tự sửa.
-- Luật chơi cho AI: [AGENTS.md](AGENTS.md).
+- Diagrams are **JSON** (`diagrams/`) — the AI writes/edits them and the editor reloads by itself.
+- A component is **one small file** (`components/`) assembled from the ready-made shapes in `iso/primitives.js`.
+- `npm run validate` reports specific errors so the AI can fix them itself.
+- Ground rules for AI: [AGENTS.md](AGENTS.md).
 
-Ví dụ yêu cầu:
-> Vẽ trang mới "URL shortener" trong diagrams/system-design.json: client, API, cache, DB, có 5 step.
+Example requests:
+> Draw a new "URL shortener" page in diagrams/system-design.json: client, API, cache, DB, with 5 steps.
 
-> Tạo component `cdn` màu tím, icon globe, nhóm Network.
+> Create a purple `cdn` component with the globe icon, in the Network group.
 
-## Cấu trúc
+## Structure
 
 ```
 index.html          editor
-editor/             code của editor (canvas, store, panels)
-iso/                tokens, lưới isometric, khối vẽ, schema, format
-components/         mỗi file một loại khối (_template.js để copy)
-diagrams/           sơ đồ (.json)
-tools/serve.js      server local: file API + tự reload
-tools/validate.js   kiểm tra
-mockup/             mockup ban đầu
+brand/logo.svg      logo and favicon
+editor/             editor code (canvas, store, panels)
+iso/                tokens, isometric grid, shapes, schema, format
+components/         one file per block type (copy _template.js)
+diagrams/           diagrams (.json), optionally grouped in folders
+tools/serve.js      local server: file API + auto-reload
+tools/validate.js   checks
+mockup/             original mockup
 ```
