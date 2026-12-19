@@ -1,0 +1,92 @@
+{
+  "title": "Serverless Checkout",
+  "description": "A shopper taps Buy. Answer in under 200 ms, never lose an order, and do the slow work later.",
+  "pages": [
+    {
+      "id": "overview",
+      "name": "Overview",
+      "kpis": [
+        { "label": "Checkout p99", "value": "180 ms" },
+        { "label": "Peak orders", "value": "2,400 / s" },
+        { "label": "Lost orders", "value": "0", "tone": "green" },
+        { "label": "Analytics lag", "value": "< 5 s", "tone": "orange" }
+      ],
+      "nodes": [
+        { "id": "shopper", "type": "phone-iphone", "at": [4, 14], "label": "Shopper" },
+        { "id": "cdn", "type": "aws-cloudfront", "at": [6, 12] },
+        { "id": "assets", "type": "aws-s3", "at": [2, 8], "label": "Web app" },
+        { "id": "api", "type": "aws-api-gateway", "at": [8, 10] },
+        { "id": "orders", "type": "aws-lambda", "at": [10, 8], "label": "Orders" },
+        { "id": "cache", "type": "aws-elasticache", "at": [6, 4], "label": "Catalog\ncache" },
+        { "id": "db", "type": "aws-rds", "at": [8, 2], "label": "Orders DB" },
+        { "id": "bus", "type": "aws-eventbridge", "at": [12, 6] },
+        { "id": "queue", "type": "aws-sqs", "at": [16, 10], "label": "Fulfil\nqueue" },
+        { "id": "fulfil", "type": "aws-ecs", "at": [14, 12], "label": "Fulfilment" },
+        { "id": "notify", "type": "aws-sns", "at": [12, 14], "label": "Notify" },
+        { "id": "stream", "type": "aws-kinesis", "at": [14, 4] },
+        { "id": "lake", "type": "aws-s3", "at": [10, 0], "label": "Data lake" }
+      ],
+      "links": [
+        { "from": "shopper", "to": "cdn", "flow": "message" },
+        { "from": "cdn", "to": "assets", "style": "dashed", "flow": "lookup" },
+        { "from": "cdn", "to": "api", "flow": "message" },
+        { "from": "api", "to": "orders", "flow": "message" },
+        { "from": "orders", "to": "cache", "flow": "lookup" },
+        { "from": "orders", "to": "db", "style": "dashed", "flow": "store-write" },
+        { "from": "orders", "to": "bus", "style": "dashed", "flow": "message" },
+        { "from": "bus", "to": "queue", "flow": "message" },
+        { "from": "queue", "to": "fulfil", "flow": "message" },
+        { "from": "fulfil", "to": "notify", "flow": "push" },
+        { "from": "notify", "to": "shopper", "style": "dashed", "flow": "push", "curve": 40 },
+        { "from": "bus", "to": "stream", "style": "dashed", "flow": "message" },
+        { "from": "stream", "to": "lake", "style": "dashed", "flow": "store-write" }
+      ],
+      "labels": [
+        { "id": "placed", "text": "order.placed", "at": [13, 9], "tone": "yellow", "icon": "⚡" },
+        { "id": "shipped", "text": "“your order shipped”", "at": [9, 15], "tone": "green", "icon": "✉" }
+      ],
+      "steps": [
+        {
+          "title": "The brief",
+          "tag": "GOAL",
+          "body": "A shopper taps Buy. The app must answer fast, even at 2,400 orders per second, and an accepted order must never be lost.",
+          "show": ["shopper"]
+        },
+        {
+          "title": "Edge first",
+          "body": "CloudFront serves the web app from the edge. Static files come from S3, so the backend only sees real API calls.",
+          "show": ["cdn", "assets"],
+          "flows": ["shopper->cdn", "cdn->assets"]
+        },
+        {
+          "title": "The synchronous path",
+          "body": "API Gateway calls the Orders Lambda. It reads prices from ElastiCache and writes the order to RDS, then replies.",
+          "keyIdea": "Only what the shopper waits for runs here.",
+          "show": ["api", "orders", "cache", "db"],
+          "flows": ["shopper->cdn", "cdn->api", "api->orders", "orders->cache", "orders->db"]
+        },
+        {
+          "title": "Do the slow work later",
+          "tag": "DECOUPLING",
+          "body": "The Lambda publishes order.placed to EventBridge. A queue buffers it for the fulfilment service on ECS, which can fall behind without slowing checkout.",
+          "keyIdea": "Reply fast, process async.",
+          "show": ["bus", "queue", "fulfil", "placed"],
+          "flows": ["orders->bus", "bus->queue", "queue->fulfil"]
+        },
+        {
+          "title": "Close the loop",
+          "body": "When the parcel ships, fulfilment publishes to SNS and the shopper gets a push notification.",
+          "show": ["notify", "shipped"],
+          "flows": ["fulfil->notify", "notify->shopper"]
+        },
+        {
+          "title": "Analytics on the side",
+          "tag": "TRADE-OFF",
+          "body": "Every event is also streamed through Kinesis into an S3 data lake. Dashboards lag a few seconds behind, but checkout never waits for them.",
+          "show": ["stream", "lake"],
+          "flows": ["bus->stream", "stream->lake"]
+        }
+      ]
+    }
+  ]
+}

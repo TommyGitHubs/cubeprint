@@ -5,10 +5,26 @@ packets moving along the wires), with multiple pages like draw.io and a Present 
 
 **Plain HTML + JS. No build step, no dependencies.** All you need is Node ≥ 20.
 
+![Cubeprint editor: a serverless checkout diagram built from AWS blocks](docs/screenshots/editor.png)
+
 ```bash
 npm run dev        # opens http://127.0.0.1:5173
 npm run validate   # checks diagrams/*.json and components/*.js
 ```
+
+## Demos
+
+Both diagrams ship in `diagrams/` — open them with `npm run dev`.
+
+**Present mode** walks through a diagram one step at a time: new blocks appear, only the relevant packets move,
+and the side panel tells the story (`diagrams/serverless-checkout.json`, step 4 of 6).
+
+![Present mode: step 4 of the serverless checkout lesson](docs/screenshots/present.png)
+
+**Multiple pages** per diagram, like draw.io — here the overview of a chat system, with *Storage* and
+*Failure: gateway dies* pages next to it (`diagrams/chat-system.json`).
+
+![A chat-system diagram with gateways, a session registry and phones](docs/screenshots/chat-system.png)
 
 ## Usage
 
@@ -72,6 +88,7 @@ Example requests:
 ```
 index.html          editor
 brand/logo.svg      logo and favicon
+docs/screenshots/   README images
 editor/             editor code (canvas, store, panels)
 iso/                tokens, isometric grid, shapes, schema, format
 components/         one file per block type (copy _template.js)
