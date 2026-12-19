@@ -133,7 +133,7 @@ Slack-style: channel, message, thread, dm, mention, bot, app, webhook, slash, wo
 AWS extras: fanout, container, bus; Atlassian-style: ticket, test, page, branch;
 network extras: dns, wall; observability: chart, logs, trace, siren; external: cloud, card, mail;
 AI: spark, agent, embed, vector, guard, tool; compute/clients: chip, clock, vm; network: gauge, proxy, mesh;
-data: kv, warehouse, lake, graph, pipeline; security: vault, idcard; DevOps: cicd).
+data: kv, warehouse, lake, graph, pipeline; security: vault, idcard; DevOps: cicd; AWS extras: k8s, query, topic, nn).
 Add one there as `name: (g, el) => { el("path", { d: "…" }, g); }` in a 20×20 box centered on 0,0.
 
 Rules: no top-level DOM access in components (they are imported by Node in `validate`), no imports

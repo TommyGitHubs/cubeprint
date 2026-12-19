@@ -331,4 +331,37 @@ export const ICONS = {
   // ── DevOps ───────────────────────────────────────────────────────────────────
   // infinity loop (CI/CD)
   cicd: (g, el) => el("path", { d: "M0 0C-3 -5-9 -5-9 0S-3 5 0 0 9 -5 9 0 3 5 0 0Z" }, g),
+
+  // ── AWS extras (2) ───────────────────────────────────────────────────────────
+  // ship's wheel (Kubernetes / EKS)
+  k8s: (g, el) => {
+    el("circle", { cx: 0, cy: 0, r: 6.5 }, g);
+    el("circle", { cx: 0, cy: 0, r: 2 }, g);
+    const s = Array.from({ length: 7 }, (_, i) => {
+      const a = (i / 7) * Math.PI * 2 - Math.PI / 2;
+      return `M${(2 * Math.cos(a)).toFixed(1)} ${(2 * Math.sin(a)).toFixed(1)}L${(9.5 * Math.cos(a)).toFixed(1)} ${(9.5 * Math.sin(a)).toFixed(1)}`;
+    }).join("");
+    el("path", { d: s }, g);
+  },
+  // table with a magnifier (serverless SQL query — Athena)
+  query: (g, el) => {
+    el("path", { d: "M-9 -8H6V-1M-9 -8V6H0M-9 -3H6M-4 -8V6" }, g);
+    el("circle", { cx: 4, cy: 4, r: 3.5 }, g);
+    el("path", { d: "M6.5 6.5 9 9" }, g);
+  },
+  // partitioned log with offsets (Kafka topic — MSK)
+  topic: (g, el) => {
+    el("rect", { x: -9, y: -8, width: 18, height: 4.5, rx: 1 }, g);
+    el("rect", { x: -9, y: -2.25, width: 14, height: 4.5, rx: 1 }, g);
+    el("rect", { x: -9, y: 3.5, width: 16, height: 4.5, rx: 1 }, g);
+    el("path", { d: "M-4 -8V-3.5M1 -8V-3.5M-4 -2.25V2.25M0 3.5V8" }, g);
+  },
+  // small neural net (ML platform — SageMaker)
+  nn: (g, el) => {
+    const L = [[-8, [-5, 5]], [0, [-8, 0, 8]], [8, [-4, 4]]];
+    let d = "";
+    for (let i = 0; i < 2; i++) for (const a of L[i][1]) for (const b of L[i + 1][1]) d += `M${L[i][0]} ${a}L${L[i + 1][0]} ${b}`;
+    el("path", { d, "stroke-width": 1 }, g);
+    for (const [x, ys] of L) for (const y of ys) el("circle", { cx: x, cy: y, r: 2, fill: "#fff" }, g);
+  },
 };
