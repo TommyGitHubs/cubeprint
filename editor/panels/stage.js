@@ -27,7 +27,11 @@ export function renderStageTop(root) {
 
 /** @param {HTMLElement} root */
 export function renderToolbar(root) {
-  document.body.className = `${state.mode === "present" ? "present " : ""}tool-${state.tool}`;
+  // only touch the classes owned here; layout.js keeps lib-/side-collapsed on <body> too
+  const cl = document.body.classList;
+  for (const c of [...cl]) if (c.startsWith("tool-")) cl.remove(c);
+  cl.add(`tool-${state.tool}`);
+  cl.toggle("present", state.mode === "present");
   render(root, TOOLS.map((t) => t
     ? h("button", { class: state.tool === t[0] ? "on" : "", "data-tip": t[2], onclick: () => setTool(t[0]) }, t[1])
     : h("hr")));

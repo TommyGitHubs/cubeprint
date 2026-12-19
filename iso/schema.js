@@ -12,6 +12,7 @@ import { COLORS, FLOWS, LINK_STYLES, ARROWS, TONES } from "./tokens.js";
  * @property {Tile} at          Tile the block stands on.
  * @property {string} [label]   Text on/near the block. "\n" for a line break.
  * @property {string} [color]   Key of COLORS (blue, orange, green, purple, yellow, red, sand, ink).
+ * @property {number} [scale]   Size multiplier, 0.4–3. Default 1. Wires attach further out on bigger blocks.
  * @property {Record<string, string|number|boolean>} [props]  Free-form properties shown in the inspector.
  */
 
@@ -150,6 +151,7 @@ export function validateDiagram(doc, types) {
       if (!isTile(n.at)) e(`${p}.at`, "must be [x, y] numbers");
       if (n.color !== undefined && !(n.color in COLORS)) e(`${p}.color`, `unknown color "${n.color}" (${Object.keys(COLORS).join(", ")})`);
       if (n.props !== undefined && (typeof n.props !== "object" || Array.isArray(n.props))) e(`${p}.props`, "must be an object");
+      if (n.scale !== undefined && !(typeof n.scale === "number" && n.scale >= 0.4 && n.scale <= 3)) e(`${p}.scale`, "must be a number between 0.4 and 3");
     });
     (pg.labels ?? []).forEach((l, i) => {
       const p = `${P}.labels[${i}]`;

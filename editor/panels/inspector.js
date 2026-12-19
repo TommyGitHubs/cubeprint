@@ -6,7 +6,7 @@ import { COLORS, TONES, FLOWS, LINK_STYLES, ARROWS } from "../../iso/tokens.js";
 import { ID_RE, linkId, appearsAt } from "../../iso/schema.js";
 import { state, page, selected, mutate, emit, setPage } from "../store.js";
 import { registry } from "../registry.js";
-import { deleteSelection, drawNode } from "../canvas.js";
+import { deleteSelection, drawNode, nodeScale, SCALE_RANGE } from "../canvas.js";
 
 /** @returns {HTMLElement[]} */
 export function inspectorView() {
@@ -103,6 +103,21 @@ function idField(item) {
   }));
 }
 
+/** Size of a node: slider + percent box + reset. Corner grips on the canvas do the same. */
+function sizeInputs(n) {
+  const k = nodeScale(n);
+  const set = (v) => {
+    if (!Number.isFinite(v)) return;
+    const c = Math.round(Math.min(SCALE_RANGE[1], Math.max(SCALE_RANGE[0], v)) * 100) / 100;
+    edit("scale", (it) => { it.scale = c === 1 ? undefined : c; });
+  };
+  return h("div", { class: "size-row" },
+    h("input", { type: "range", min: SCALE_RANGE[0] * 100, max: SCALE_RANGE[1] * 100, step: 5, value: Math.round(k * 100), "data-bind": "scale-range", oninput: (e) => set(Number(e.target.value) / 100) }),
+    h("input", { type: "number", min: SCALE_RANGE[0] * 100, max: SCALE_RANGE[1] * 100, step: 5, value: Math.round(k * 100), "data-bind": "scale-num", title: "percent", onchange: (e) => set(Number(e.target.value) / 100) }),
+    h("span", { class: "unit" }, "%"),
+    h("button", { class: "ghost", title: "Reset to 100%", disabled: k === 1, onclick: () => set(1) }, "↺"));
+}
+
 // ------------------------------------------------------------------ views
 function nodeView(n) {
   const def = registry.get(n.type);
@@ -133,6 +148,7 @@ function nodeView(n) {
       })),
     field("Color", swatches(n.color, COLORS, (c) => edit("color", (it) => { it.color = c; }), true)),
     field("Position (tile)", tileInputs("at", n.at, (at) => edit("at", (it) => { it.at = at; }))),
+    field("Size", sizeInputs(n)),
     field("Properties",
       h("div", { style: { display: "flex", flexDirection: "column", gap: "5px" } },
         keys.map((k) => {
@@ -251,7 +267,7 @@ function pageView() {
     }, "Delete page") : null,
     h("h3", null, "Shortcuts"),
     h("div", { class: "shortcuts" },
-      ...[["V H C R T", "select · pan · connect · region · label"], ["drag empty", "pan (or Space + drag)"], ["⌘ + scroll", "zoom"], ["F", "fit to screen"], ["⌫", "delete selection"], ["⌘D", "duplicate block"], ["arrows", "move 1 tile"], ["⌘Z / ⇧⌘Z", "undo / redo"], ["dbl-click", "edit label"], ["P", "present"]]
+      ...[["V H C R T", "select · pan · connect · region · label"], ["drag empty", "pan (or Space + drag)"], ["⌘ + scroll", "zoom"], ["F", "fit to screen"], ["⌫", "delete selection"], ["⌘D", "duplicate block"], ["arrows", "move 1 tile"], ["⌘Z / ⇧⌘Z", "undo / redo"], ["dbl-click", "edit label"], ["P", "present"], ["[ / ]", "fold left / right panel"], ["hover ➤", "click: linked copy · drag: connect"], ["corner drag", "resize block"]]
         .flatMap(([k, v]) => [h("span", { class: "kbd" }, k), h("span", null, v)])),
     h("div", { class: "note" }, "Everything here is saved to ", h("code", null, `diagrams/${state.name}.json`), ". Edit that file (or let an AI agent do it) and the canvas reloads by itself."),
   ];

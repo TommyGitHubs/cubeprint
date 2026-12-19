@@ -49,6 +49,7 @@ Full typed spec: `iso/schema.js` (JSDoc typedefs). Short version:
 ### Rules
 - **Ids** (`nodes`, `labels`, `regions` share one namespace per page): `^[a-z0-9][a-z0-9-_]*$`.
 - **`type`** = a file name in `components/` without `.js`. List them with `npm run validate` (first line).
+- **`scale`** (optional, 0.4–3, default 1) resizes a block; wires attach to its larger edge. The editor sets it from the corner grips or the inspector's Size field.
 - **`label`** omitted → the component's default label. `"\n"` breaks lines (hex blocks fit ~2 lines of ~10 chars).
 - **Colors**: `blue orange green purple yellow red sand ink`. **Tones** (pills): `plain green orange purple yellow red blue`.
 - **Flows** (animated packets): `message store-write lookup push heartbeat failed`.
@@ -107,7 +108,7 @@ Primitives (`iso/primitives.js`) — compose these, don't draw raw polygons unle
 | `slabBlock(g, {a, d, color, label, sub, icon})` | AWS services, queues, streams, buckets — icon on a beveled top, label on the left side face, `sub` on the right |
 | `boxBlock(g, {a, d, color, label, icon})` | plain cuboid, label + icon on top (legacy look) |
 | `cylinder(g, {rx, ry, hgt, color, icon})` | databases — then `pill()` beside it for the label |
-| `pedestal(g, {w, d, color})` → top y, then `phone(g, x, y)` / `monitor(g, x, y)` | clients — `pill()` below for the label |
+| `pedestal(g, {w, d, color})` → top y, then `phone(g, x, y)` / `phoneBack(g, x, y, brand)` / `monitor(g, x, y)` | clients — `pill()` below for the label |
 | `pill(g, x, y, text, {tone, icon})` | labels |
 | `icon(g, name, x, y, scale)` · `text(g, x, y, str, opts)` · `el(tag, attrs, parent)` | details |
 
@@ -122,7 +123,8 @@ outside `iso/`, keep `render` pure (same node → same drawing).
 
 ## Editor (`editor/`)
 - `store.js` — single state + `mutate()` (undo history, autosave via `PUT /api/diagrams/:name`).
-- `canvas.js` — draws a page (`drawScene`) and handles pointer input.
+- `canvas.js` — draws a page (`drawScene`) and handles pointer input. Hovering a block shows 4 connection arrows (click → linked copy, drag → link to a block or drop a linked copy).
+- `layout.js` — resizable / collapsible side panels (drag the gutters, `[` `]`), saved in localStorage.
 - `registry.js` — loads `components/*.js` (cache-busted on change).
 - `panels/*.js` — topbar, library, stage (KPIs, tools, pages), inspector, steps, source, present.
 - `dom.js` — `h()` element helper and `render()` that keeps input focus.

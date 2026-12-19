@@ -11,6 +11,7 @@ import { renderStepbar, renderNarration, setMode, goStep } from "./panels/presen
 import { inspectorView } from "./panels/inspector.js";
 import { stepsView } from "./panels/steps.js";
 import { sourceView } from "./panels/source.js";
+import { mountLayout, togglePanel } from "./layout.js";
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -92,6 +93,8 @@ window.addEventListener("keydown", (e) => {
   if (tools[k]) return setTool(tools[k]);
   if (k === "f") { fit(); return emit(); }
   if (k === "p") return setMode("present");
+  if (e.key === "[") return togglePanel("lib");
+  if (e.key === "]") return togglePanel("side");
 });
 
 // ---------- live reload ----------
@@ -120,6 +123,7 @@ function connectEvents() {
 
 // ---------- boot ----------
 async function boot() {
+  mountLayout();
   mountCanvas(/** @type {SVGSVGElement} */ (/** @type {unknown} */ ($("canvas"))));
   await registry.load();
   renderLibrary($("library"));

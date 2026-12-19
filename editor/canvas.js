@@ -11,6 +11,8 @@ import { registry } from "./registry.js";
 /** @type {SVGGElement} */ let world;
 /** @type {SVGGElement} */ let scene;
 /** @type {SVGGElement} */ let overlay;
+/** @type {SVGGElement} */ let connG; // draw.io-style connection arrows around the hovered block
+/** @type {string | null} */ let hoverId = null;
 /** world-space mouse position (for connect preview) */
 let mouse = { x: 0, y: 0 };
 /** @type {null | {from: [number, number], to: [number, number]}} */
@@ -22,6 +24,17 @@ const GRID = 40; // tiles drawn in each direction
 /** @param {SVGSVGElement} el_ */
 export function mountCanvas(el_) {
   svg = el_;
+  // keep the drawing centered when the canvas is resized (side panels dragged, window resized)
+  let last = null;
+  new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    if (last && width && height && last.width && last.height) {
+      state.view.x += (width - last.width) / 2;
+      state.view.y += (height - last.height) / 2;
+      applyView();
+    }
+    last = { width, height };
+  }).observe(svg);
   const defs = el("defs", {}, svg);
   for (const [id, color, orient] of [["arr", INK, "auto"], ["arrS", INK, "auto-start-reverse"], ["arrG", "#8f877b", "auto"], ["arrGS", "#8f877b", "auto-start-reverse"], ["arrB", "#4b7bec", "auto"], ["arrBS", "#4b7bec", "auto-start-reverse"]]) {
     const m = el("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient }, defs);
@@ -37,6 +50,7 @@ export function mountCanvas(el_) {
   }
   scene = /** @type {SVGGElement} */ (el("g", {}, world));
   overlay = /** @type {SVGGElement} */ (el("g", { "pointer-events": "none" }, world));
+  connG = /** @type {SVGGElement} */ (el("g", {}, world));
 
   svg.addEventListener("pointerdown", onDown);
   window.addEventListener("pointermove", onMove);
@@ -60,6 +74,7 @@ export function renderCanvas() {
   overlay.replaceChildren();
   drawScene(scene, { interactive: true });
   drawOverlay();
+  drawConnectors();
   if (state.paused) svg.pauseAnimations();
   else svg.unpauseAnimations();
 }
@@ -138,7 +153,8 @@ function drawScene(root, o) {
   for (const n of ordered) {
     if (!keep(n.id)) continue;
     const s = atScreen(n.at);
-    const g = /** @type {SVGGElement} */ (el("g", { transform: `translate(${s.x},${s.y})`, "data-kind": "node", "data-id": n.id, class: "node" }, root));
+    const k = nodeScale(n);
+    const g = /** @type {SVGGElement} */ (el("g", { transform: `translate(${s.x},${s.y})${k === 1 ? "" : ` scale(${k})`}`, "data-kind": "node", "data-id": n.id, class: "node" }, root));
     drawNode(g, n);
     fade(g, n.id);
   }
@@ -156,6 +172,10 @@ function drawScene(root, o) {
     text(root, 0, 0, "Drag a component from the left, or edit the JSON file", { size: 13, weight: 500, color: "#9b9386" });
   }
 }
+
+/** Size multiplier of a node (its optional "scale" field). */
+export const nodeScale = (n) => (typeof n.scale === "number" && n.scale > 0 ? n.scale : 1);
+export const SCALE_RANGE = /** @type {const} */ ([0.4, 3]);
 
 /** Draw one node with its component; unknown types get a placeholder. */
 export function drawNode(g, n) {
@@ -186,7 +206,8 @@ function flowsFor(p, step) {
 function center(n) {
   const def = registry.get(n.type);
   const s = atScreen(n.at);
-  return { x: s.x, y: s.y - (def?.lift ?? 18), r: def?.radius ?? 50 };
+  const k = nodeScale(n);
+  return { x: s.x, y: s.y - (def?.lift ?? 18) * k, r: (def?.radius ?? 50) * k };
 }
 
 function linkPath(a, b, curve) {
@@ -220,9 +241,16 @@ function drawOverlay() {
     if (target) {
       const b = target.getBBox();
       const m = target.transform.baseVal.consolidate()?.matrix;
-      const x = b.x + (m?.e ?? 0) - 8, y = b.y + (m?.f ?? 0) - 8, w = b.width + 16, h = b.height + 16;
+      const sc = m?.a ?? 1;
+      const x = b.x * sc + (m?.e ?? 0) - 8, y = b.y * sc + (m?.f ?? 0) - 8, w = b.width * sc + 16, h = b.height * sc + 16;
       el("rect", { x, y, width: w, height: h, rx: 10, class: "sel-ring" }, overlay);
-      for (const [cx, cy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) el("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, rx: 2, class: "handle" }, overlay);
+      const corners = [[x, y, "nwse"], [x + w, y, "nesw"], [x, y + h, "nesw"], [x + w, y + h, "nwse"]];
+      // node corners are resize grips (drag to scale the block)
+      const grip = s.kind === "node";
+      for (const [cx, cy, cur] of corners) el("rect", {
+        x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 2, class: grip ? "handle grip" : "handle",
+        "pointer-events": grip ? "all" : undefined, "data-handle": grip ? "scale" : undefined, style: grip ? `cursor:${cur}-resize` : undefined,
+      }, overlay);
     }
   }
   if (state.connectFrom) {
@@ -239,6 +267,86 @@ function drawOverlay() {
     const c = [toScreen(x0, y0), toScreen(x1, y0), toScreen(x1, y1), toScreen(x0, y1)];
     el("polygon", { points: c.map((q) => `${q.x},${q.y}`).join(" "), fill: "rgba(75,123,236,.1)", stroke: "#4b7bec", "stroke-width": 2, "stroke-dasharray": "6 5" }, overlay);
   }
+}
+
+// ------------------------------------------------------------------ connection arrows (draw.io style)
+// Hover a block → 4 arrows appear along the grid axes.
+//   click an arrow → add a copy of the block 5 tiles that way, already linked
+//   drag an arrow  → drop on a block to link to it, or on empty ground to add a linked copy there
+const DIRS = /** @type {Record<string, [number, number]>} */ ({ "x+": [1, 0], "y-": [0, -1], "x-": [-1, 0], "y+": [0, 1] });
+const CONN_GAP = 5;
+
+/** Where the arrow for direction `d` sits around node `n` (world px) and which way it points. */
+function connPos(n, d, k = 1) {
+  const c = center(n), a = toScreen(0, 0), b = toScreen(...DIRS[d]);
+  const L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+  const r = c.r + 16 * k; // k = arrow scale, so the gap stays the same on screen
+  return { x: c.x + ux * r, y: c.y + uy * r * 0.8, ux, uy };
+}
+
+function drawConnectors() {
+  if (!connG) return;
+  connG.replaceChildren();
+  if (state.mode === "present" || state.tool !== "select") return;
+  const k = Math.min(2.5, 1 / state.view.k); // constant size on screen
+  if (drag?.kind === "wire") {
+    const t = drag.target && page().nodes.find((q) => q.id === drag.target);
+    if (t) { const c = center(t); el("circle", { cx: c.x, cy: c.y, r: c.r + 6, class: "sel-ring conn-target", "pointer-events": "none" }, connG); }
+    return;
+  }
+  if (drag || !hoverId) return;
+  const n = page().nodes.find((q) => q.id === hoverId);
+  if (!n) return;
+  for (const d of Object.keys(DIRS)) {
+    const p = connPos(n, d, k);
+    const g = el("g", {
+      transform: `translate(${r1(p.x)},${r1(p.y)}) rotate(${r1((Math.atan2(p.uy, p.ux) * 180) / Math.PI)}) scale(${r1(k * 10) / 10})`,
+      class: "conn", "data-connector": d, "data-node": n.id,
+    }, connG);
+    el("title", {}, g).textContent = "Click: add a linked copy · Drag: connect to a block";
+    el("circle", { r: 12, fill: "transparent" }, g);
+    el("path", { d: "M-5 -7 6 0-5 7Z" }, g);
+  }
+}
+
+/** Is there a block within `gap` tiles (chebyshev) of `at`? */
+const occupied = (at, gap = 3) => page().nodes.some((q) => Math.max(Math.abs(q.at[0] - at[0]), Math.abs(q.at[1] - at[1])) < gap);
+
+/** Add a block like `src` at tile `at`, link src → it, select it. */
+function addLinkedCopy(src, at) {
+  const id = freshId(src.type);
+  mutate((_d, p) => {
+    p.nodes.push({ id, type: src.type, at, color: src.color, scale: src.scale });
+    (p.links ??= []).push({ from: src.id, to: id });
+    if (state.step >= 0 && p.steps?.[state.step]) (p.steps[state.step].show ??= []).push(id);
+  });
+  state.sel = { kind: "node", id };
+}
+
+/** Link two blocks unless they are already linked (either way). */
+function linkBlocks(from, to) {
+  const links = page().links ?? [];
+  const existing = links.find((l) => (l.from === from && l.to === to) || (l.from === to && l.to === from));
+  if (!existing) mutate((_d, p) => (p.links ??= []).push({ from, to }));
+  state.sel = { kind: "link", id: existing ? linkId(existing) : `${from}->${to}` };
+}
+
+/** Finish an arrow drag / click. */
+function endWire(e) {
+  const { from, dir, moved, target } = drag;
+  drag = null;
+  state.connectFrom = null;
+  hoverId = null;
+  const src = page().nodes.find((q) => q.id === from);
+  if (!src) return emit();
+  if (!moved) {
+    const [vx, vy] = DIRS[dir];
+    let at = /** @type {[number, number]} */ ([src.at[0] + vx * CONN_GAP, src.at[1] + vy * CONN_GAP]);
+    for (let i = 0; i < 12 && occupied(at); i++) at = [at[0] + vx, at[1] + vy];
+    addLinkedCopy(src, at);
+  } else if (target) linkBlocks(from, target);
+  else if (svg.contains(/** @type {Node} */ (e.target))) addLinkedCopy(src, tileAt(e));
+  emit();
 }
 
 // ------------------------------------------------------------------ geometry helpers
@@ -380,6 +488,16 @@ export const isTyping = () => /** @type {HTMLElement} */ (document.activeElement
 function onDown(e) {
   if (e.button === 2) return;
   /** @type {HTMLElement} */ (document.activeElement)?.blur?.();
+  const conn = /** @type {Element} */ (e.target).closest?.("[data-connector]");
+  if (conn && state.mode !== "present") {
+    e.preventDefault();
+    const from = /** @type {string} */ (conn.getAttribute("data-node"));
+    drag = { kind: "wire", from, dir: conn.getAttribute("data-connector"), sx: e.clientX, sy: e.clientY, moved: false, target: null };
+    state.connectFrom = from;
+    return emit();
+  }
+  const grip = /** @type {Element} */ (e.target).closest?.("[data-handle=scale]");
+  if (grip && state.sel?.kind === "node" && state.mode !== "present") return startScale(e);
   const h = hitOf(e);
   const panning = e.button === 1 || state.tool === "hand" || spaceDown || state.mode === "present";
   if (panning) return startPan(e);
@@ -433,6 +551,15 @@ function onDown(e) {
   }
 }
 
+/** Drag a corner grip: the block's scale follows the pointer's distance from its center. */
+function startScale(e) {
+  const id = /** @type {string} */ (state.sel?.id);
+  const n = page().nodes.find((q) => q.id === id);
+  if (!n) return;
+  const c = center(n), w = worldPt(e);
+  drag = { kind: "scale", id, c, d0: Math.max(8, Math.hypot(w.x - c.x, w.y - c.y)), k0: nodeScale(n) };
+}
+
 function startPan(e) {
   drag = { kind: "pan", sx: e.clientX, sy: e.clientY, vx: state.view.x, vy: state.view.y };
   svg.classList.add("panning");
@@ -442,7 +569,7 @@ function onMove(e) {
   if (!svg) return;
   mouse = worldPt(e);
   if (state.connectFrom && !drag) emit();
-  if (!drag) return;
+  if (!drag) return trackHover(e);
   if (drag.kind === "pan") {
     state.view.x = drag.vx + e.clientX - drag.sx;
     state.view.y = drag.vy + e.clientY - drag.sy;
@@ -460,13 +587,42 @@ function onMove(e) {
         item.to = [orig.to[0] + dx, orig.to[1] + dy];
       }
     }, `drag:${sel.id}`);
+  } else if (drag.kind === "wire") {
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) drag.moved = true;
+    const t = /** @type {Element} */ (e.target).closest?.('[data-kind="node"]');
+    const tid = t && svg.contains(t) ? t.getAttribute("data-id") : null;
+    drag.target = tid && tid !== drag.from ? tid : null;
+    emit();
+  } else if (drag.kind === "scale") {
+    const d = Math.hypot(mouse.x - drag.c.x, mouse.y - drag.c.y);
+    const k = Math.round(Math.min(SCALE_RANGE[1], Math.max(SCALE_RANGE[0], (drag.k0 * d) / drag.d0)) * 20) / 20;
+    mutate((_d, p) => {
+      const item = p.nodes.find((q) => q.id === drag.id);
+      if (item) item.scale = k === 1 ? undefined : k;
+    }, `scale:${drag.id}`);
   } else if (drag.kind === "region-draft" && regionDraft) {
     regionDraft.to = tileAt(e);
     emit();
   }
 }
 
-function onUp() {
+/** Which block's arrows to show: the one under the pointer, kept while the pointer is near it. */
+function trackHover(e) {
+  if (state.mode === "present" || state.tool !== "select") return;
+  const t = /** @type {Element} */ (e.target).closest?.('[data-connector], [data-kind="node"]');
+  let id = t && svg.contains(t) ? t.getAttribute("data-node") ?? t.getAttribute("data-id") : null;
+  if (!id && hoverId) {
+    const n = page().nodes.find((q) => q.id === hoverId);
+    if (n && svg.contains(/** @type {Node} */ (e.target))) {
+      const c = center(n);
+      if (Math.hypot(mouse.x - c.x, (mouse.y - c.y) / 0.8) < c.r + 34 * Math.min(2.5, 1 / state.view.k)) id = hoverId;
+    }
+  }
+  if (id !== hoverId) { hoverId = id; drawConnectors(); }
+}
+
+function onUp(e) {
+  if (drag?.kind === "wire") return endWire(e);
   if (drag?.kind === "region-draft" && regionDraft) {
     const r = regionDraft;
     regionDraft = null;

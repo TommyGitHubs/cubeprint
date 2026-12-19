@@ -13,7 +13,8 @@
   <header class="topbar" id="topbar"></header>
 
   <main class="workspace">
-    <aside class="panel lib" id="library"></aside>
+    <aside class="panel lib" id="library" data-rail="Components"></aside>
+    <div class="gutter" data-panel="lib" title="Drag to resize · double-click to collapse"><button class="fold" type="button"></button></div>
 
     <section class="stage">
       <div class="stage-top" id="stageTop"></div>
@@ -30,7 +31,8 @@
       </div>
     </section>
 
-    <aside class="panel side">
+    <div class="gutter" data-panel="side" title="Drag to resize · double-click to collapse"><button class="fold" type="button"></button></div>
+    <aside class="panel side" data-rail="Inspector">
       <div class="tabs" id="tabs"></div>
       <div class="tab-body" id="sidebody"></div>
       <div class="narration" id="narration"></div>
