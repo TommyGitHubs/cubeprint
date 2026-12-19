@@ -88,7 +88,7 @@ import { hexBlock } from "../iso/primitives.js";
 export default {
   type: "cdn",                    // MUST equal the file name
   name: "CDN",                    // library label
-  category: "Network",            // Compute | Network | Data | Clients | AWS | (new group)
+  category: "Network",            // Compute | Network | Data | Clients | AWS | AWS Network | Slack | (new group)
   description: "Content delivery network edge cache.",
   defaults: { label: "CDN", color: "purple" },
   props: { pops: { type: "number", default: 200 } },   // shown in the inspector
@@ -112,6 +112,8 @@ Primitives (`iso/primitives.js`) — compose these, don't draw raw polygons unle
 | `icon(g, name, x, y, scale)` · `text(g, x, y, str, opts)` · `el(tag, attrs, parent)` | details |
 
 Icons available: see `iso/icons.js` (server, gateway, bell, sign, db, bolt, queue, lb, search, lambda, cog, globe, file, lock, stream, bucket, user;
+network: nat, arch, hub, plug, shield, link;
+phones (back view): iphone, android, huawei;
 Slack-style: channel, message, thread, dm, mention, bot, app, webhook, slash, workflow, reaction, huddle, key, workspace).
 Add one there as `name: (g, el) => { el("path", { d: "…" }, g); }` in a 20×20 box centered on 0,0.
 

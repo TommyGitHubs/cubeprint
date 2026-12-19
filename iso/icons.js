@@ -54,6 +54,36 @@ export const ICONS = {
     el("ellipse", { cx: 0, cy: -6, rx: 8, ry: 3 }, g);
     el("path", { d: "M-8 -6 -6 7Q0 10 6 7L8 -6" }, g);
   },
+  // ── Networking icons ──────────────────────────────────────────────────────────
+  nat: (g, el) => el("path", { d: "M-9 -4H5M2 -7 5 -4 2 -1M9 4H-5M-2 1-5 4-2 7" }, g),
+  arch: (g, el) => el("path", { d: "M-7 9V-2A7 7 0 0 1 7 -2V9M-10 9H10M-3 9V3H3V9" }, g),
+  hub: (g, el) => {
+    el("circle", { cx: 0, cy: 0, r: 3 }, g);
+    el("path", { d: "M-2 -2-5 -5M2 -2 5 -5M-2 2-5 5M2 2 5 5" }, g);
+    for (const [cx, cy] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) el("circle", { cx, cy, r: 2.2 }, g);
+  },
+  plug: (g, el) => el("path", { d: "M-4 -9V-4M4 -9V-4M-7 -4H7V0A7 7 0 0 1-7 0ZM0 7V10" }, g),
+  shield: (g, el) => el("path", { d: "M0 -9 8 -6V0C8 5 4 8 0 9C-4 8-8 5-8 0V-6ZM-3 0-1 3 4 -3" }, g),
+  link: (g, el) => el("path", { d: "M-1 -4 2 -7A3.5 3.5 0 0 1 7 -2L4 1M1 4-2 7A3.5 3.5 0 0 1-7 2L-4 -1M-3 3 3 -3" }, g),
+  // ── Phones (back view, told apart by the camera layout — no brand logos) ──────
+  // iPhone: square camera bump with three lenses in a triangle.
+  iphone: (g, el) => {
+    el("rect", { x: -7, y: -10, width: 14, height: 20, rx: 3 }, g);
+    el("rect", { x: -5.5, y: -8.5, width: 8.5, height: 8.5, rx: 2.2, "stroke-width": 1.3 }, g);
+    for (const [cx, cy] of [[-3.3, -6.3], [-3.3, -2.2], [0.8, -4.25]]) el("circle", { cx, cy, r: 1.3, "stroke-width": 1.1 }, g);
+  },
+  // Android (Samsung-style): three separate lenses in a vertical row, top-left.
+  android: (g, el) => {
+    el("rect", { x: -7, y: -10, width: 14, height: 20, rx: 2 }, g);
+    for (const cy of [-6.5, -2.5, 1.5]) el("circle", { cx: -3, cy, r: 1.6, "stroke-width": 1.1 }, g);
+    el("circle", { cx: 1, cy: -6.5, r: 0.5, "stroke-width": 1 }, g);
+  },
+  // Huawei (Mate-style): big centered camera ring with lenses inside.
+  huawei: (g, el) => {
+    el("rect", { x: -7, y: -10, width: 14, height: 20, rx: 2.5 }, g);
+    el("circle", { cx: 0, cy: -3.5, r: 5, "stroke-width": 1.4 }, g);
+    for (const [cx, cy] of [[-2, -5.5], [2, -5.5], [-2, -1.5], [2, -1.5]]) el("circle", { cx, cy, r: 1, "stroke-width": 1 }, g);
+  },
   // ── Slack-style collaboration icons ──────────────────────────────────────────
   channel: (g, el) => el("path", { d: "M-2 -9-5 9M5 -9 2 9M-8 -3H9M-9 3H8" }, g),
   message: (g, el) => {
