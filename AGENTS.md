@@ -88,7 +88,7 @@ import { hexBlock } from "../iso/primitives.js";
 export default {
   type: "cdn",                    // MUST equal the file name
   name: "CDN",                    // library label
-  category: "Network",            // Compute | Network | Data | Clients | (new group)
+  category: "Network",            // Compute | Network | Data | Clients | AWS | (new group)
   description: "Content delivery network edge cache.",
   defaults: { label: "CDN", color: "purple" },
   props: { pops: { type: "number", default: 200 } },   // shown in the inspector
@@ -104,13 +104,14 @@ Primitives (`iso/primitives.js`) — compose these, don't draw raw polygons unle
 | Primitive | Use for |
 |---|---|
 | `hexBlock(g, {w, h, d, color, label, icon})` | services, gateways, caches — label + icon on top |
-| `boxBlock(g, {a, d, color, label, icon})` | queues, streams, buckets |
+| `slabBlock(g, {a, d, color, label, sub, icon})` | AWS services, queues, streams, buckets — icon on a beveled top, label on the left side face, `sub` on the right |
+| `boxBlock(g, {a, d, color, label, icon})` | plain cuboid, label + icon on top (legacy look) |
 | `cylinder(g, {rx, ry, hgt, color, icon})` | databases — then `pill()` beside it for the label |
 | `pedestal(g, {w, d, color})` → top y, then `phone(g, x, y)` / `monitor(g, x, y)` | clients — `pill()` below for the label |
 | `pill(g, x, y, text, {tone, icon})` | labels |
 | `icon(g, name, x, y, scale)` · `text(g, x, y, str, opts)` · `el(tag, attrs, parent)` | details |
 
-Icons available: see `iso/icons.js` (server, gateway, bell, sign, db, bolt, queue, lb, search, lambda, cog, globe, file, lock, stream, user).
+Icons available: see `iso/icons.js` (server, gateway, bell, sign, db, bolt, queue, lb, search, lambda, cog, globe, file, lock, stream, bucket, user).
 Add one there as `name: (g, el) => { el("path", { d: "…" }, g); }` in a 20×20 box centered on 0,0.
 
 Rules: no top-level DOM access in components (they are imported by Node in `validate`), no imports

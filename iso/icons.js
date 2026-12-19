@@ -50,6 +50,10 @@ export const ICONS = {
     el("path", { d: "M-4 -2V-5A4 4 0 0 1 4 -5V-2" }, g);
   },
   stream: (g, el) => el("path", { d: "M-9 -5C-5 -9-1 -1 3 -5S9 -5 9 -5M-9 1C-5 -3-1 5 3 1S9 1 9 1M-9 7C-5 3-1 11 3 7" }, g),
+  bucket: (g, el) => {
+    el("ellipse", { cx: 0, cy: -6, rx: 8, ry: 3 }, g);
+    el("path", { d: "M-8 -6 -6 7Q0 10 6 7L8 -6" }, g);
+  },
   user: (g, el) => {
     el("circle", { cx: 0, cy: -4, r: 4 }, g);
     el("path", { d: "M-7 8A7 7 0 0 1 7 8" }, g);

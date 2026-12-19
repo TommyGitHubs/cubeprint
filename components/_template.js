@@ -3,7 +3,7 @@
 //   1. File name = `type` (lowercase, dashes). Files starting with "_" are ignored.
 //   2. Pick ONE block primitive from iso/primitives.js:
 //        hexBlock  → services, gateways, caches (label + icon on top)
-//        boxBlock  → queues, streams, buckets
+//        slabBlock → AWS services, queues, streams, buckets (label on the side face)
 //        cylinder  → databases (put the label in a pill beside it)
 //        pedestal + phone/monitor → clients (label in a pill below)
 //   3. Icons come from iso/icons.js (add one there if you need it).

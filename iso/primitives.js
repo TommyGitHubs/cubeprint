@@ -2,7 +2,7 @@
 // Building blocks for components. Every primitive draws into an SVG group whose
 // (0,0) is the CENTER OF THE GROUND TILE the node stands on. Up is -y.
 //
-// A component's render() usually calls ONE block primitive (hexBlock, boxBlock,
+// A component's render() usually calls ONE block primitive (hexBlock, slabBlock,
 // cylinder, pedestal...) plus optional icon / pill. Keep components declarative.
 import { COLORS, INK, TONES } from "./tokens.js";
 import { ICONS } from "./icons.js";
@@ -97,6 +97,62 @@ export function boxBlock(g, o = {}) {
   el("polygon", { points: pts([[0, ty + b], [a, ty], [a, 0], [0, b]]), fill: dark, ...EDGE }, g);
   el("polygon", { points: pts([[-a, ty], [0, ty - b], [a, ty], [0, ty + b]]), fill: top, ...EDGE }, g);
   faceContent(g, ty, label, ic);
+}
+
+/**
+ * Low beveled slab — the default "box" look (AWS services, queues, streams…).
+ * The top face carries an inset panel with the icon; the label is written ON the
+ * front-left face (following the perspective) and `sub` on the front-right face.
+ * @param {Element} g
+ * @param {{a?: number, d?: number, color?: string, label?: string, sub?: string, icon?: string}} o
+ *   a = half width of the top diamond, d = side height (grows to fit a 2-line label).
+ */
+export function slabBlock(g, o = {}) {
+  const { a = 58, color, label = "", sub = "", icon: ic } = o;
+  const [top, side, dark] = palette(color);
+  const b = a / 2;
+  const lines = label ? String(label).split("\n") : [];
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  // monospace ≈ 0.62em per char; keep the label inside ~85% of the face width
+  const size = Math.max(7.5, Math.min(11, (a * 0.85) / (longest * 0.62)));
+  const d = Math.max(o.d ?? 22, lines.length * (size + 1) + 9);
+  const ty = -d;
+
+  shadow(g, a * 1.02, b * 1.05, b * 0.3);
+  el("polygon", { points: pts([[-a, ty], [0, ty + b], [0, b], [-a, 0]]), fill: side, ...EDGE }, g);
+  el("polygon", { points: pts([[0, ty + b], [a, ty], [a, 0], [0, b]]), fill: dark, ...EDGE }, g);
+  el("polygon", { points: pts([[-a, ty], [0, ty - b], [a, ty], [0, ty + b]]), fill: top, ...EDGE }, g);
+
+  // inset panel + highlight on its back edges = bevel
+  const ia = a * 0.72, ib = ia / 2;
+  el("polygon", { points: pts([[-ia, ty], [0, ty - ib], [ia, ty], [0, ty + ib]]), fill: mix(top, "#ffffff", 0.5), stroke: INK, "stroke-width": 1.4, "stroke-linejoin": "round" }, g);
+  el("polyline", { points: pts([[-ia, ty + 2], [0, ty - ib + 2], [ia, ty + 2]]), fill: "none", stroke: "#fff", "stroke-width": 2, opacity: 0.8 }, g);
+  if (ic) icon(g, ic, 0, ty - 1, 1.15);
+
+  // face centers: left = (-a/2, (ty+b)/2), right = (a/2, same)
+  const fy = (ty + b) / 2;
+  if (lines.length) faceText(g, -a / 2, fy, lines, "1,0.5", size, 800);
+  if (sub) faceText(g, a / 2, fy, [String(sub)], "1,-0.5", Math.min(8.5, (a * 0.8) / (String(sub).length * 0.62)), 700);
+}
+
+/** Lines of text sheared onto an isometric side face ("1,0.5" = left face, "1,-0.5" = right face). */
+function faceText(g, cx, cy, lines, shear, size, weight) {
+  const t = el("g", { transform: `translate(${cx},${cy}) matrix(${shear},0,1,0,0)` }, g);
+  lines.forEach((line, i) => {
+    const n = el("text", {
+      x: 0, y: (i - (lines.length - 1) / 2) * (size + 1),
+      "text-anchor": "middle", "dominant-baseline": "middle",
+      "font-size": +size.toFixed(2), "font-weight": weight, fill: INK, "font-family": FONT,
+    }, t);
+    n.textContent = line;
+  });
+}
+
+/** Blend two #rrggbb colors; k = share of `b`. */
+function mix(a, b, k) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const A = p(a), B = p(b);
+  return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, "0")).join("");
 }
 
 /** Icon + label stacked on a top face centered at (0, ty). */

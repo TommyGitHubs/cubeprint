@@ -1,5 +1,5 @@
 // @ts-check
-import { boxBlock } from "../iso/primitives.js";
+import { slabBlock } from "../iso/primitives.js";
 
 /** @type {import("../iso/schema.js").ComponentDef} */
 export default {
@@ -11,8 +11,8 @@ export default {
   props: {
     retention: { type: "string", default: "4 d" },
   },
-  radius: 52,
+  radius: 56,
   render(g, node) {
-    boxBlock(g, { color: node.color, label: node.label, icon: "queue" });
+    slabBlock(g, { color: node.color, label: node.label, sub: "queue", icon: "queue" });
   },
 };
