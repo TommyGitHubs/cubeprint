@@ -113,7 +113,7 @@
         { "id": "sess", "type": "registry", "at": [11, 1], "label": "Sessions" }
       ],
       "links": [
-        { "from": "gw2", "to": "bob", "style": "dashed", "flow": "failed" },
+        { "from": "gw2", "to": "bob", "style": "dashed", "flow": "message" },
         { "from": "bob", "to": "gw1", "flow": "message" },
         { "from": "gw1", "to": "chat", "flow": "message" },
         { "from": "chat", "to": "sess", "flow": "lookup" }
