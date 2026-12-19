@@ -111,7 +111,8 @@ Primitives (`iso/primitives.js`) — compose these, don't draw raw polygons unle
 | `pill(g, x, y, text, {tone, icon})` | labels |
 | `icon(g, name, x, y, scale)` · `text(g, x, y, str, opts)` · `el(tag, attrs, parent)` | details |
 
-Icons available: see `iso/icons.js` (server, gateway, bell, sign, db, bolt, queue, lb, search, lambda, cog, globe, file, lock, stream, bucket, user).
+Icons available: see `iso/icons.js` (server, gateway, bell, sign, db, bolt, queue, lb, search, lambda, cog, globe, file, lock, stream, bucket, user;
+Slack-style: channel, message, thread, dm, mention, bot, app, webhook, slash, workflow, reaction, huddle, key, workspace).
 Add one there as `name: (g, el) => { el("path", { d: "…" }, g); }` in a 20×20 box centered on 0,0.
 
 Rules: no top-level DOM access in components (they are imported by Node in `validate`), no imports

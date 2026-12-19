@@ -54,6 +54,65 @@ export const ICONS = {
     el("ellipse", { cx: 0, cy: -6, rx: 8, ry: 3 }, g);
     el("path", { d: "M-8 -6 -6 7Q0 10 6 7L8 -6" }, g);
   },
+  // ── Slack-style collaboration icons ──────────────────────────────────────────
+  channel: (g, el) => el("path", { d: "M-2 -9-5 9M5 -9 2 9M-8 -3H9M-9 3H8" }, g),
+  message: (g, el) => {
+    el("path", { d: "M-7 -8H7A2 2 0 0 1 9 -6V3A2 2 0 0 1 7 5H-1L-6 9V5H-7A2 2 0 0 1-9 3V-6A2 2 0 0 1-7 -8Z" }, g);
+    el("path", { d: "M-5 -3H5M-5 1H2" }, g);
+  },
+  thread: (g, el) => {
+    el("path", { d: "M-9 -9H3V-2H-4L-7 1V-2H-9Z" }, g);
+    el("path", { d: "M-1 2H9V8H6L3 10V8H-1Z" }, g);
+    el("path", { d: "M-7 3V5H-3" }, g);
+  },
+  dm: (g, el) => {
+    el("circle", { cx: -4, cy: -2, r: 3 }, g);
+    el("path", { d: "M-9 8A5 5 0 0 1 1 8" }, g);
+    el("path", { d: "M1 -9H9V-3H6L3 0V-3H1Z" }, g);
+  },
+  mention: (g, el) => {
+    el("circle", { cx: 0, cy: 0, r: 3.5 }, g);
+    el("path", { d: "M3.5 -3.5V1.5A2.5 2.5 0 0 0 8.5 1.5V0A8.5 8.5 0 1 0 5 7" }, g);
+  },
+  bot: (g, el) => {
+    el("rect", { x: -8, y: -4, width: 16, height: 12, rx: 3 }, g);
+    el("path", { d: "M0 -4V-7M-3 4H3" }, g);
+    el("circle", { cx: 0, cy: -8.5, r: 1.5 }, g);
+    el("circle", { cx: -3.5, cy: 0.5, r: 1.3 }, g);
+    el("circle", { cx: 3.5, cy: 0.5, r: 1.3 }, g);
+  },
+  app: (g, el) => {
+    for (const [x, y] of [[-9, -9], [1, -9], [-9, 1], [1, 1]]) el("rect", { x, y, width: 8, height: 8, rx: 2 }, g);
+  },
+  webhook: (g, el) => {
+    el("path", { d: "M3 -6A4 4 0 1 0-3 -2L-6 4" }, g);
+    el("path", { d: "M-6 7H4A4 4 0 1 0 2 0" }, g);
+    el("circle", { cx: -6, cy: 7, r: 2 }, g);
+  },
+  slash: (g, el) => {
+    el("rect", { x: -9, y: -9, width: 18, height: 18, rx: 3 }, g);
+    el("path", { d: "M3 -5-3 5" }, g);
+  },
+  workflow: (g, el) => {
+    el("rect", { x: -10, y: -8, width: 6, height: 6, rx: 1.5 }, g);
+    el("rect", { x: 4, y: -8, width: 6, height: 6, rx: 1.5 }, g);
+    el("rect", { x: -3, y: 3, width: 6, height: 6, rx: 1.5 }, g);
+    el("path", { d: "M-4 -5H4M7 -2V6H3" }, g);
+  },
+  reaction: (g, el) => {
+    el("circle", { cx: 0, cy: 0, r: 8.5 }, g);
+    el("path", { d: "M-3 -2.5V-2M3 -2.5V-2M-4 2A4.5 4.5 0 0 0 4 2" }, g);
+  },
+  huddle: (g, el) => {
+    el("path", { d: "M-8 4V0A8 8 0 0 1 8 0V4" }, g);
+    el("rect", { x: -9.5, y: 2, width: 4, height: 7, rx: 1.5 }, g);
+    el("rect", { x: 5.5, y: 2, width: 4, height: 7, rx: 1.5 }, g);
+  },
+  key: (g, el) => {
+    el("circle", { cx: -4.5, cy: 0, r: 4.5 }, g);
+    el("path", { d: "M0 0H9M6 0V4M9 0V3" }, g);
+  },
+  workspace: (g, el) => el("path", { d: "M-7 9V-8H2V9M2 -2H8V9M-10 9H10M-4 -4H-1M-4 0H-1M-4 4H-1" }, g),
   user: (g, el) => {
     el("circle", { cx: 0, cy: -4, r: 4 }, g);
     el("path", { d: "M-7 8A7 7 0 0 1 7 8" }, g);
