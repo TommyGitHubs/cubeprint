@@ -122,7 +122,7 @@ Primitives (`iso/primitives.js`) — compose these, don't draw raw polygons unle
 | `slabBlock(g, {a, d, color, label, sub, icon})` | AWS services, queues, streams, buckets — icon on a beveled top, label on the left side face, `sub` on the right |
 | `boxBlock(g, {a, d, color, label, icon})` | plain cuboid, label + icon on top (legacy look) |
 | `cylinder(g, {rx, ry, hgt, color, icon})` | databases — then `pill()` beside it for the label |
-| `pedestal(g, {w, d, color})` → top y, then `phone(g, x, y)` / `phoneBack(g, x, y, brand)` / `monitor(g, x, y)` | clients — `pill()` below for the label |
+| `pedestal(g, {w, d, color})` → top y, then `phone(g, x, y)` / `phoneBack(g, x, y, brand)` / `monitor(g, x, y)` / `browserWindow(g, x, y)` / `person(g, x, y, color)` | clients — `pill()` below for the label |
 | `pill(g, x, y, text, {tone, icon})` | labels |
 | `icon(g, name, x, y, scale)` · `text(g, x, y, str, opts)` · `el(tag, attrs, parent)` | details |
 
@@ -130,7 +130,9 @@ Icons available: see `iso/icons.js` (server, gateway, bell, sign, db, bolt, queu
 network: nat, arch, hub, plug, shield, link;
 phones (back view): iphone, android, huawei;
 Slack-style: channel, message, thread, dm, mention, bot, app, webhook, slash, workflow, reaction, huddle, key, workspace;
-AWS extras: fanout, container, bus; Atlassian-style: ticket, test, page, branch).
+AWS extras: fanout, container, bus; Atlassian-style: ticket, test, page, branch;
+network extras: dns, wall; observability: chart, logs, trace, siren; external: cloud, card, mail;
+AI: spark, agent, embed, vector, guard, tool).
 Add one there as `name: (g, el) => { el("path", { d: "…" }, g); }` in a 20×20 box centered on 0,0.
 
 Rules: no top-level DOM access in components (they are imported by Node in `validate`), no imports

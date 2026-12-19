@@ -245,6 +245,39 @@ export function monitor(g, x = 0, y = 0) {
 }
 
 /**
+ * A browser window standing upright, facing front-left; (x, y) = where it touches the ground.
+ * Tab bar with traffic-light dots, an address bar and two content blocks.
+ */
+export function browserWindow(g, x = 0, y = 0) {
+  const W = 78, H = 56;
+  const p = el("g", { transform: `translate(${x - W / 2},${y + W / 4})` }, g);
+  // thickness on the left edge
+  el("polygon", { points: `-5,-3 0,0 0,${-H} -5,${-H - 3}`, fill: INK }, p);
+  // local coords: u ∈ [0, W] across, v ∈ [-H, 0] up → sheared onto the face
+  const f = el("g", { transform: "matrix(1,-0.5,0,1,0,0)" }, p);
+  el("rect", { x: 0, y: -H, width: W, height: H, rx: 3, fill: "#eef2fb", ...EDGE }, f);
+  el("path", { d: `M0 ${-H + 9}H${W}`, stroke: INK, "stroke-width": 1.5 }, f);
+  for (const [i, c] of ["#ec9a90", "#f3cd5e", "#a9d68b"].entries()) el("circle", { cx: 5 + i * 5, cy: -H + 4.5, r: 1.6, fill: c, stroke: INK, "stroke-width": 0.8 }, f);
+  el("rect", { x: 21, y: -H + 2, width: W - 26, height: 5, rx: 2.5, fill: "#fff", stroke: INK, "stroke-width": 0.9 }, f);
+  el("rect", { x: 5, y: -H + 14, width: W - 10, height: 10, rx: 1.5, fill: "#c3b4ef" }, f);
+  el("rect", { x: 5, y: -H + 29, width: (W - 14) / 2, height: H - 34, rx: 1.5, fill: "#cfdcf8" }, f);
+  el("rect", { x: W / 2 + 2, y: -H + 29, width: (W - 14) / 2, height: H - 34, rx: 1.5, fill: "#cfdcf8" }, f);
+}
+
+/**
+ * A standing person (user / actor); (x, y) = where the feet touch the ground.
+ * @param {Element} g @param {number} x @param {number} y @param {string} [color] block color key for the shirt
+ */
+export function person(g, x = 0, y = 0, color = "blue") {
+  const [top, side] = palette(color);
+  const p = el("g", { transform: `translate(${x},${y})` }, g);
+  el("path", { d: "M-15 0V-22A15 13 0 0 1 15 -22V0A15 6 0 0 1-15 0Z", fill: side, ...EDGE }, p);
+  el("path", { d: "M-15 -22A15 13 0 0 1 15 -22", fill: "none", stroke: top, "stroke-width": 3, opacity: 0.9 }, p);
+  el("circle", { cx: 0, cy: -46, r: 10, fill: "#f6e3cf", ...EDGE }, p);
+  el("path", { d: "M-10 -48A10 10 0 0 1 10 -48Q4 -53-10 -48Z", fill: INK }, p);
+}
+
+/**
  * Rounded label pill. Width is estimated from the text (monospace).
  * @param {Element} g @param {number} x @param {number} y @param {string} str
  * @param {{tone?: string, icon?: string}} [o]

@@ -186,4 +186,77 @@ export const ICONS = {
     for (const [cx, cy] of [[-5, -7], [-5, 7], [5, -3]]) el("circle", { cx, cy, r: 2.4 }, g);
     el("path", { d: "M-5 -4.6V4.6M5 -0.6Q5 3 -3 5" }, g);
   },
+
+  // ── Network extras ───────────────────────────────────────────────────────────
+  // name tree: root zone → two child records (DNS)
+  dns: (g, el) => {
+    el("rect", { x: -3.5, y: -10, width: 7, height: 5, rx: 1 }, g);
+    el("rect", { x: -10, y: 4, width: 7, height: 5, rx: 1 }, g);
+    el("rect", { x: 3, y: 4, width: 7, height: 5, rx: 1 }, g);
+    el("path", { d: "M0 -5V-1M-6.5 4V-1H6.5V4" }, g);
+  },
+  // brick wall (firewall / WAF)
+  wall: (g, el) => {
+    el("rect", { x: -9, y: -8, width: 18, height: 16, rx: 1 }, g);
+    el("path", { d: "M-9 -2.7H9M-9 2.7H9M-2 -8V-2.7M4 -2.7V2.7M-5 2.7V8M3 2.7V8M-6 -2.7V2.7" }, g);
+  },
+
+  // ── Observability ────────────────────────────────────────────────────────────
+  // line chart on axes (metrics)
+  chart: (g, el) => el("path", { d: "M-9 -9V9H9M-6 4-2 -1 2 2 8 -6" }, g),
+  // log lines with timestamps (logging)
+  logs: (g, el) => {
+    el("rect", { x: -9, y: -9, width: 18, height: 18, rx: 2 }, g);
+    el("path", { d: "M-6 -4H-4M-1 -4H6M-6 0H-4M-1 0H4M-6 4H-4M-1 4H6" }, g);
+  },
+  // span waterfall (distributed tracing)
+  trace: (g, el) => {
+    el("path", { d: "M-9 -9V9" }, g);
+    el("rect", { x: -7, y: -8, width: 16, height: 3.5, rx: 1 }, g);
+    el("rect", { x: -4, y: -2.5, width: 8, height: 3.5, rx: 1 }, g);
+    el("rect", { x: 0, y: 3, width: 7, height: 3.5, rx: 1 }, g);
+  },
+  // siren light (alerting / on-call)
+  siren: (g, el) => {
+    el("path", { d: "M-6 5V-1A6 6 0 0 1 6 -1V5Z" }, g);
+    el("path", { d: "M-9 5H9V8H-9ZM0 -10V-8M-8 -6-6.5 -4.5M8 -6 6.5 -4.5M0 -2V2" }, g);
+  },
+
+  // ── External services ────────────────────────────────────────────────────────
+  cloud: (g, el) => el("path", { d: "M-5 7H6A4.5 4.5 0 0 0 6.5 -2A6 6 0 0 0-5 -3A5 5 0 0 0-5 7Z" }, g),
+  card: (g, el) => {
+    el("rect", { x: -10, y: -7, width: 20, height: 14, rx: 2 }, g);
+    el("path", { d: "M-10 -3H10M-7 3H-2" }, g);
+  },
+  mail: (g, el) => {
+    el("rect", { x: -10, y: -7, width: 20, height: 14, rx: 2 }, g);
+    el("path", { d: "M-9 -6 0 1 9 -6" }, g);
+  },
+
+  // ── AI / LLM ─────────────────────────────────────────────────────────────────
+  // four-point spark (LLM / model)
+  spark: (g, el) => {
+    el("path", { d: "M-2 -9Q-1 -2-8 -1Q-1 0-2 8Q0 1 6 -1Q0 -2-2 -9Z" }, g);
+    el("path", { d: "M6 -9V-5M4 -7H8" }, g);
+  },
+  // spark inside a loop arrow (agent: plan → act → observe)
+  agent: (g, el) => {
+    el("path", { d: "M7 -5A8.5 8.5 0 1 0 8.5 2M7 -5V-9M7 -5H3" }, g);
+    el("path", { d: "M0 -5Q0.5 -0.5-4 0Q0.5 0.5 0 5Q0.5 0.5 4 0Q0.5 -0.5 0 -5Z" }, g);
+  },
+  // text → vector of numbers (embedding)
+  embed: (g, el) => {
+    el("path", { d: "M-10 -6H-3M-6.5 -6V3M-1 -1H3M1 -3 3 -1 1 1" }, g);
+    el("path", { d: "M5 -8H9V8H5" }, g);
+    for (const cy of [-4, 0, 4]) el("circle", { cx: 7, cy, r: 0.8 }, g);
+  },
+  // points in 3 axes (vector space)
+  vector: (g, el) => {
+    el("path", { d: "M-7 6V-9M-7 6H9M-7 6-10 9" }, g);
+    for (const [cx, cy] of [[-2, -4], [1, -1], [4, -5], [5, 1]]) el("circle", { cx, cy, r: 1.6 }, g);
+  },
+  // shield with a stop bar (guardrails / safety filter)
+  guard: (g, el) => el("path", { d: "M0 -9 8 -6V0C8 5 4 8 0 9C-4 8-8 5-8 0V-6ZM-4 0H4" }, g),
+  // wrench (tool / MCP server)
+  tool: (g, el) => el("path", { d: "M3 -9A5 5 0 0 0-2 -2L-9 5A2 2 0 0 0-6 8L1 1A5 5 0 0 0 8 -4L5 -1 2 -2 1 -5Z" }, g),
 };
