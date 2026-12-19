@@ -11,7 +11,7 @@ import { registry } from "./registry.js";
 /** @type {SVGGElement} */ let world;
 /** @type {SVGGElement} */ let scene;
 /** @type {SVGGElement} */ let overlay;
-/** @type {SVGGElement} */ let connG; // draw.io-style connection arrows around the hovered block
+/** @type {SVGGElement} */ let connG; // draw.io-style connection handles around the hovered block
 /** @type {string | null} */ let hoverId = null;
 /** world-space mouse position (for connect preview) */
 let mouse = { x: 0, y: 0 };
@@ -269,14 +269,14 @@ function drawOverlay() {
   }
 }
 
-// ------------------------------------------------------------------ connection arrows (draw.io style)
-// Hover a block → 4 arrows appear along the grid axes.
-//   click an arrow → add a copy of the block 5 tiles that way, already linked
-//   drag an arrow  → drop on a block to link to it, or on empty ground to add a linked copy there
+// ------------------------------------------------------------------ connection handles (draw.io style)
+// Hover a block → a dashed frame appears around it with 4 yellow handles, one per grid axis.
+//   click a handle → add a copy of the block 5 tiles that way, already linked
+//   drag a handle  → drop on a block to link to it, or on empty ground to add a linked copy there
 const DIRS = /** @type {Record<string, [number, number]>} */ ({ "x+": [1, 0], "y-": [0, -1], "x-": [-1, 0], "y+": [0, 1] });
 const CONN_GAP = 5;
 
-/** Where the arrow for direction `d` sits around node `n` (world px) and which way it points. */
+/** Where the handle for direction `d` sits around node `n` (world px) and which way it points. */
 function connPos(n, d, k = 1) {
   const c = center(n), a = toScreen(0, 0), b = toScreen(...DIRS[d]);
   const L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
@@ -297,15 +297,24 @@ function drawConnectors() {
   if (drag || !hoverId) return;
   const n = page().nodes.find((q) => q.id === hoverId);
   if (!n) return;
+  // dashed iso frame around the block; its edge midpoints are the 4 handles (one per grid axis)
+  const c = center(n);
+  const P = Object.fromEntries(Object.keys(DIRS).map((d) => [d, connPos(n, d, k)]));
+  const corner = (a, b) => `${r1(P[a].x + P[b].x - c.x)},${r1(P[a].y + P[b].y - c.y)}`;
+  el("polygon", {
+    points: [corner("x+", "y-"), corner("x+", "y+"), corner("x-", "y+"), corner("x-", "y-")].join(" "),
+    class: "conn-frame", "pointer-events": "none",
+    "stroke-width": r1(1.5 * k * 10) / 10, "stroke-dasharray": `${r1(6 * k)} ${r1(5 * k)}`,
+  }, connG);
   for (const d of Object.keys(DIRS)) {
-    const p = connPos(n, d, k);
+    const p = P[d];
     const g = el("g", {
-      transform: `translate(${r1(p.x)},${r1(p.y)}) rotate(${r1((Math.atan2(p.uy, p.ux) * 180) / Math.PI)}) scale(${r1(k * 10) / 10})`,
+      transform: `translate(${r1(p.x)},${r1(p.y)}) scale(${r1(k * 10) / 10})`,
       class: "conn", "data-connector": d, "data-node": n.id,
     }, connG);
     el("title", {}, g).textContent = "Click: add a linked copy · Drag: connect to a block";
-    el("circle", { r: 12, fill: "transparent" }, g);
-    el("path", { d: "M-5 -7 6 0-5 7Z" }, g);
+    el("circle", { r: 14, fill: "transparent" }, g); // generous hit area
+    el("circle", { r: 6.5, class: "conn-dot" }, g);
   }
 }
 
@@ -331,7 +340,7 @@ function linkBlocks(from, to) {
   state.sel = { kind: "link", id: existing ? linkId(existing) : `${from}->${to}` };
 }
 
-/** Finish an arrow drag / click. */
+/** Finish a handle drag / click. */
 function endWire(e) {
   const { from, dir, moved, target } = drag;
   drag = null;
@@ -606,7 +615,7 @@ function onMove(e) {
   }
 }
 
-/** Which block's arrows to show: the one under the pointer, kept while the pointer is near it. */
+/** Which block's handles to show: the one under the pointer, kept while the pointer is near it. */
 function trackHover(e) {
   if (state.mode === "present" || state.tool !== "select") return;
   const t = /** @type {Element} */ (e.target).closest?.('[data-connector], [data-kind="node"]');

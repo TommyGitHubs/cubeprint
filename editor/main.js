@@ -6,6 +6,8 @@ import { registry } from "./registry.js";
 import { mountCanvas, renderCanvas, fit, deleteSelection, duplicateSelection, nudge, isTyping } from "./canvas.js";
 import { renderTopbar } from "./panels/topbar.js";
 import { renderLibrary } from "./panels/library.js";
+import { mountQuickAdd } from "./panels/quickadd.js";
+import { renderLibTabs, renderTree } from "./panels/diagrams.js";
 import { renderStageTop, renderToolbar, renderLegend, renderZoom, renderPages, setTool } from "./panels/stage.js";
 import { renderStepbar, renderNarration, setMode, goStep } from "./panels/present.js";
 import { inspectorView } from "./panels/inspector.js";
@@ -28,7 +30,9 @@ function part(root, key, fn) {
 }
 const docKey = () => JSON.stringify([state.doc, state.pageId, state.step, state.mode]);
 const parts = [
-  part($("topbar"), () => JSON.stringify([state.name, state.doc.title, state.saveState, state.mode, state.errors.length, state.diagrams, canUndo(), canRedo()]), renderTopbar),
+  part($("topbar"), () => JSON.stringify([state.name, state.doc.title, state.saveState, state.mode, state.errors.length, state.tree.folders, canUndo(), canRedo()]), renderTopbar),
+  part($("libTabs"), () => JSON.stringify([state.diagrams.length, registry.types().length]), renderLibTabs),
+  part($("tree"), () => JSON.stringify([state.tree, state.name, state.pageId, state.doc.title, state.doc.pages.map((p) => [p.id, p.name])]), renderTree),
   part($("stageTop"), () => JSON.stringify([page().kpis, state.paused]), renderStageTop),
   part($("toolbar"), () => state.tool + state.mode, renderToolbar),
   part($("legend"), () => JSON.stringify(page().links), renderLegend),
@@ -112,7 +116,7 @@ function connectEvents() {
     }
     if (evt.kind === "diagrams") {
       await listDiagrams();
-      if (evt.file === `diagrams/${state.name}.json`) {
+      if (evt.file === `diagrams/${state.name}.json` && state.diagrams.includes(state.name)) {
         await load(state.name, { external: true });
         toast(`↻ ${evt.file} changed on disk`);
       }
@@ -125,13 +129,14 @@ function connectEvents() {
 async function boot() {
   mountLayout();
   mountCanvas(/** @type {SVGSVGElement} */ (/** @type {unknown} */ ($("canvas"))));
+  mountQuickAdd(/** @type {HTMLElement} */ ($("canvas").parentElement));
   await registry.load();
   renderLibrary($("library"));
   const names = await listDiagrams();
   const params = new URLSearchParams(location.search);
   const name = params.get("d") && names.includes(/** @type {string} */ (params.get("d"))) ? /** @type {string} */ (params.get("d")) : names[0];
   if (!name) {
-    render($("sidebody"), h("div", { class: "note" }, "No diagrams yet. Pick “+ New diagram…” in the top bar."));
+    render($("sidebody"), h("div", { class: "note" }, "No diagrams yet. Create or import one in the Diagrams tab (left)."));
     state.doc = { title: "—", pages: [{ id: "page-1", name: "Page 1", nodes: [] }] };
     emit();
   } else {

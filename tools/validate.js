@@ -1,5 +1,5 @@
 // Validate diagrams and components without opening the browser.
-//   node tools/validate.js                     → every diagrams/*.json + every component
+//   node tools/validate.js                     → every diagrams/**/*.json (one folder level) + every component
 //   node tools/validate.js diagrams/foo.json   → just that file
 // Exit code 1 when anything is wrong. Use --format to also rewrite files in the canonical layout.
 import fs from "node:fs/promises";
@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { validateDiagram } from "../iso/schema.js";
 import { formatJSON } from "../iso/format.js";
+import { listDiagramFiles, listFolders, FOLDER_COLORS } from "./tree.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -45,7 +46,21 @@ console.log(`✓ ${types.length} components: ${types.join(", ")}`);
 // ---- diagrams ----
 const targets = files.length
   ? files.map((f) => path.resolve(f))
-  : (await fs.readdir(path.join(ROOT, "diagrams"))).filter((f) => f.endsWith(".json")).map((f) => path.join(ROOT, "diagrams", f));
+  : (await listDiagramFiles(path.join(ROOT, "diagrams"))).map((d) => d.file);
+
+// folder metadata (diagrams/<folder>/_folder.json) is optional; when present it must parse
+if (!files.length) for (const f of await listFolders(path.join(ROOT, "diagrams"))) {
+  const meta = path.join(ROOT, "diagrams", f.id, "_folder.json");
+  const text = await fs.readFile(meta, "utf8").catch(() => null);
+  if (text === null) continue;
+  try {
+    const m = JSON.parse(text);
+    if (m.color !== undefined && !FOLDER_COLORS.includes(m.color)) throw new Error(`color must be one of ${FOLDER_COLORS.join(" ")}`);
+  } catch (err) {
+    bad++;
+    console.log(`✗ diagrams/${f.id}/_folder.json\n    ${err.message}`);
+  }
+}
 
 for (const file of targets) {
   const rel = path.relative(ROOT, file);

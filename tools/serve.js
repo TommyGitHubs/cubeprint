@@ -3,9 +3,13 @@
 //
 // - Serves the project folder (127.0.0.1 only).
 // - GET  /api/components          → ["database.js", ...]   (components/*.js, files starting with _ are skipped)
-// - GET  /api/diagrams            → ["chat-system", ...]
-// - GET  /api/diagrams/:name      → diagrams/:name.json
-// - PUT  /api/diagrams/:name      → writes diagrams/:name.json (body = JSON text)
+// - GET  /api/diagrams            → ["chat-system", "01-the-stakes/mobile", ...]   (see tools/tree.js)
+// - GET  /api/tree                → { folders: [{id, name, color}], diagrams: [{name, title, pages: [{id, name}]}] }
+// - GET  /api/diagrams/:name      → diagrams/:name.json            (:name may be "folder/name")
+// - PUT  /api/diagrams/:name      → writes diagrams/:name.json (body = JSON text); ?create=1 → 409 if it exists
+// - PUT  /api/folders/:id         → creates diagrams/:id/ and writes _folder.json (body = {name, color})
+// - DELETE /api/folders/:id       → removes an empty folder
+// - POST /api/move                → {from, to}: renames / moves a diagram file (409 if `to` exists)
 // - GET  /api/events              → Server-Sent Events: {"kind": "diagrams"|"components"|"app", "file": "..."}
 //   fired when files change on disk (e.g. an AI agent edited them), so the editor reloads.
 import http from "node:http";
@@ -13,11 +17,14 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { NAME, FOLDER_COLORS, validName, listFolders, listDiagramFiles } from "./tree.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.PORT || process.argv[2] || 5173);
 const HOST = "127.0.0.1";
-const NAME = /^[a-z0-9][a-z0-9-_]*$/i;
+const DIAGRAMS = path.join(ROOT, "diagrams");
+const diagramFile = (name) => path.join(DIAGRAMS, `${name}.json`);
+const exists = (f) => fsp.access(f).then(() => true, () => false);
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -69,12 +76,55 @@ const server = http.createServer(async (req, res) => {
     const p = decodeURIComponent(url.pathname);
 
     if (p === "/api/components") return json(res, 200, await listDir("components", ".js"));
-    if (p === "/api/diagrams") return json(res, 200, (await listDir("diagrams", ".json")).map((f) => f.slice(0, -5)));
+    if (p === "/api/diagrams") return json(res, 200, (await listDiagramFiles(DIAGRAMS)).map((d) => d.name));
 
-    const m = p.match(/^\/api\/diagrams\/([^/]+)$/);
+    if (p === "/api/tree") {
+      const diagrams = [];
+      for (const d of await listDiagramFiles(DIAGRAMS)) {
+        let doc = {};
+        try { doc = JSON.parse(await fsp.readFile(d.file, "utf8")); } catch { /* broken file: still listed */ }
+        const pages = Array.isArray(doc.pages) ? doc.pages.map((q) => ({ id: String(q?.id ?? ""), name: String(q?.name ?? q?.id ?? "") })) : [];
+        diagrams.push({ name: d.name, title: typeof doc.title === "string" ? doc.title : d.name, pages });
+      }
+      return json(res, 200, { folders: await listFolders(DIAGRAMS), diagrams });
+    }
+
+    if (p === "/api/move" && req.method === "POST") {
+      const { from, to } = JSON.parse(await readBody(req));
+      if (!validName(from) || !validName(to)) return json(res, 400, { error: "bad diagram name" });
+      if (!(await exists(diagramFile(from)))) return json(res, 404, { error: "not found" });
+      if (await exists(diagramFile(to))) return json(res, 409, { error: `${to}.json already exists` });
+      await fsp.mkdir(path.dirname(diagramFile(to)), { recursive: true });
+      await fsp.rename(diagramFile(from), diagramFile(to));
+      return json(res, 200, { ok: true });
+    }
+
+    const f = p.match(/^\/api\/folders\/([^/]+)$/);
+    if (f) {
+      if (!NAME.test(f[1])) return json(res, 400, { error: "bad folder name" });
+      const dir = path.join(DIAGRAMS, f[1]);
+      if (req.method === "PUT") {
+        const meta = JSON.parse((await readBody(req)) || "{}");
+        const out = {};
+        if (typeof meta.name === "string" && meta.name.trim()) out.name = meta.name.trim();
+        if (FOLDER_COLORS.includes(meta.color)) out.color = meta.color;
+        await fsp.mkdir(dir, { recursive: true });
+        await fsp.writeFile(path.join(dir, "_folder.json"), JSON.stringify(out, null, 2) + "\n");
+        return json(res, 200, { ok: true });
+      }
+      if (req.method === "DELETE") {
+        const left = (await fsp.readdir(dir).catch(() => [])).filter((x) => x !== "_folder.json" && x !== ".DS_Store");
+        if (left.length) return json(res, 409, { error: "folder is not empty" });
+        await fsp.rm(dir, { recursive: true, force: true });
+        return json(res, 200, { ok: true });
+      }
+      return json(res, 405, { error: "method not allowed" });
+    }
+
+    const m = p.match(/^\/api\/diagrams\/(.+)$/);
     if (m) {
-      if (!NAME.test(m[1])) return json(res, 400, { error: "bad diagram name" });
-      const file = path.join(ROOT, "diagrams", `${m[1]}.json`);
+      if (!validName(m[1])) return json(res, 400, { error: "bad diagram name" });
+      const file = diagramFile(m[1]);
       if (req.method === "GET") {
         try {
           return send(res, 200, await fsp.readFile(file, "utf8"));
@@ -85,6 +135,8 @@ const server = http.createServer(async (req, res) => {
       if (req.method === "PUT") {
         const body = await readBody(req);
         JSON.parse(body); // refuse to write broken JSON
+        if (url.searchParams.has("create") && (await exists(file))) return json(res, 409, { error: `${m[1]}.json already exists` });
+        await fsp.mkdir(path.dirname(file), { recursive: true });
         lastWritten.set(file, body);
         await fsp.writeFile(file, body);
         return json(res, 200, { ok: true });
@@ -124,9 +176,10 @@ setInterval(() => {
 const timers = new Map();
 for (const [dir, kind] of [["diagrams", "diagrams"], ["components", "components"], ["iso", "app"], ["editor", "app"]]) {
   const abs = path.join(ROOT, dir);
-  fs.watch(abs, (_event, filename) => {
-    if (!filename || filename.startsWith(".")) return;
-    const key = `${dir}/${filename}`;
+  // diagrams/ has folders: watch it recursively (filename is then "folder/file.json")
+  fs.watch(abs, { recursive: dir === "diagrams" || dir === "editor" }, (_event, filename) => {
+    if (!filename || path.basename(filename).startsWith(".")) return;
+    const key = `${dir}/${filename.split(path.sep).join("/")}`;
     clearTimeout(timers.get(key));
     timers.set(key, setTimeout(async () => {
       const file = path.join(abs, filename);

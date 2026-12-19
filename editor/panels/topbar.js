@@ -1,7 +1,8 @@
 // @ts-check
-// Top bar: diagram picker, title, save state, mode switch, undo/redo, export.
+// Top bar: breadcrumb (folder / file → opens the Diagrams tab), title, save state, mode switch, undo/redo, export.
 import { h, render, download } from "../dom.js";
-import { state, emit, mutate, load, createDiagram, undo, redo, canUndo, canRedo } from "../store.js";
+import { state, emit, mutate, undo, redo, canUndo, canRedo } from "../store.js";
+import { folderLabel, setLibTab } from "./diagrams.js";
 import { exportSVG } from "../canvas.js";
 import { setMode } from "./present.js";
 
@@ -15,19 +16,12 @@ export function renderTopbar(root) {
       h("span", { html: '<svg width="24" height="24" viewBox="0 0 26 26"><path d="M13 3 23 8.5 13 14 3 8.5Z" fill="#b9dea0" stroke="#232323" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 8.5V17l10 5.5V14ZM23 8.5V17l-10 5.5V14Z" fill="#7fb865" stroke="#232323" stroke-width="1.6" stroke-linejoin="round"/></svg>', style: { display: "flex" } }),
       "Iso ", h("b", null, "Studio")),
     h("div", { class: "doc" },
-      h("select", {
-        title: "Diagram file (diagrams/*.json)",
-        onchange: async (e) => {
-          const v = e.target.value;
-          if (v === "__new") {
-            const name = prompt("New diagram file name (lowercase, dashes):", "my-system")?.trim();
-            if (name && /^[a-z0-9][a-z0-9-_]*$/i.test(name)) await createDiagram(name);
-            else emit();
-          } else await load(v);
-        },
+      h("button", {
+        class: "crumb", title: `diagrams/${state.name}.json — click to browse diagrams`,
+        onclick: () => setLibTab("diagrams"),
       },
-        state.diagrams.map((d) => h("option", { value: d, selected: d === state.name }, `${d}.json`)),
-        h("option", { value: "__new" }, "+ New diagram…")),
+        state.name.includes("/") ? [h("span", { class: "crumb-folder" }, "📁 ", folderLabel(state.name.split("/")[0])), h("span", { class: "sep" }, "/")] : "📄 ",
+        h("b", null, state.name.split("/").pop() || "—")),
       h("span", {
         class: "title", title: "Click to rename",
         onclick: () => {
