@@ -1,0 +1,128 @@
+# Iso Studio — guide for AI agents
+
+Isometric system-design diagrams, in the style of a hand-drawn 3D architecture
+lesson. **Plain HTML + JS modules. No build step, no dependencies.**
+The browser editor and you (an AI agent) edit the **same files**; the editor
+reloads by itself when a file changes on disk.
+
+```
+npm run dev        # http://127.0.0.1:5173  (node tools/serve.js)
+npm run validate   # check every diagram + component — run after every edit
+```
+
+## What to touch
+
+| Task | Edit | Don't edit |
+|---|---|---|
+| Draw / change a diagram | `diagrams/<name>.json` | anything else |
+| New kind of block | new file `components/<type>.js` (copy `components/_template.js`) | `editor/` |
+| New icon for blocks | add a key in `iso/icons.js` | |
+| New color / flow type | `iso/tokens.js` (+ the list in `iso/schema.js` docs if relevant) | |
+| Editor behaviour / UI | `editor/` | |
+
+Always finish with `npm run validate` and fix every ✗ it prints.
+
+## Diagram files (`diagrams/*.json`)
+
+Full typed spec: `iso/schema.js` (JSDoc typedefs). Short version:
+
+```jsonc
+{
+  "title": "Chat System",
+  "description": "optional one-liner",
+  "pages": [                                   // tabs at the bottom of the editor
+    {
+      "id": "overview", "name": "Overview",    // id: lowercase-dashes, unique
+      "kpis":    [{ "label": "Delivery time", "value": "110 ms", "tone": "orange" }],
+      "nodes":   [{ "id": "chat", "type": "service", "at": [7, 7], "label": "Chat\nService", "color": "blue", "props": { "replicas": 12 } }],
+      "links":   [{ "from": "gw1", "to": "chat", "flow": "message" },
+                  { "from": "chat", "to": "store", "style": "dashed", "flow": "store-write", "reverse": false, "curve": 0, "arrows": "end" }],
+      "labels":  [{ "id": "note", "text": "bob: online · 30 s TTL", "at": [9, 14], "tone": "green", "icon": "♥" }],
+      "regions": [{ "id": "data-tier", "label": "data tier", "from": [6, 4], "to": [11, 8], "color": "purple" }],
+      "steps":   [{ "title": "Store first", "tag": "DURABILITY", "body": "…", "keyIdea": "…",
+                    "show": ["store"], "flows": ["chat->store"] }]
+    }
+  ]
+}
+```
+
+### Rules
+- **Ids** (`nodes`, `labels`, `regions` share one namespace per page): `^[a-z0-9][a-z0-9-_]*$`.
+- **`type`** = a file name in `components/` without `.js`. List them with `npm run validate` (first line).
+- **`label`** omitted → the component's default label. `"\n"` breaks lines (hex blocks fit ~2 lines of ~10 chars).
+- **Colors**: `blue orange green purple yellow red sand ink`. **Tones** (pills): `plain green orange purple yellow red blue`.
+- **Flows** (animated packets): `message store-write lookup push heartbeat failed`.
+- **Link id** = `"from->to"` unless the link has its own `"id"`. Steps refer to links by this id.
+- **Link defaults**: `style` solid; `arrows` both for solid, end for dashed.
+
+### Coordinates — the isometric grid
+`at: [x, y]` is a tile. **+x goes down-right ↘, +y goes down-left ↙.**
+
+```
+              [0,0]
+          [0,1]   [1,0]
+      [0,2]   [1,1]   [2,0]          screen-right  = +x −y   ([1,-1])
+          [1,2]   [2,1]              screen-down   = +x +y   ([1, 1])
+              [2,2]
+```
+- Keep **≥ 4 tiles** between block centers (blocks are ~3 tiles wide). Phones/desktops need ~5.
+- Screen layout helper: to put B to the right of A, add `[+2, -2]`; below A, add `[+2, +2]`.
+- A good default page spans x ∈ [0, 16], y ∈ [0, 14]. The editor auto-fits on load.
+- Labels (pills) float; put them ~1–2 tiles below/beside what they describe.
+
+### Steps (Present mode)
+- A step's `show` lists ids that **appear at that step and stay**. Ids not in any `show` are always visible.
+- A link is visible once both its ends are visible.
+- `flows` = link ids that animate during the step. Omit `flows` to animate every visible flow.
+- Typical lesson: 4–8 steps, first one is the brief (just clients), last one a trade-off or recap.
+
+## Components (`components/*.js`)
+
+One file per block type. Copy `components/_template.js`:
+
+```js
+// @ts-check
+import { hexBlock } from "../iso/primitives.js";
+
+/** @type {import("../iso/schema.js").ComponentDef} */
+export default {
+  type: "cdn",                    // MUST equal the file name
+  name: "CDN",                    // library label
+  category: "Network",            // Compute | Network | Data | Clients | (new group)
+  description: "Content delivery network edge cache.",
+  defaults: { label: "CDN", color: "purple" },
+  props: { pops: { type: "number", default: 200 } },   // shown in the inspector
+  radius: 54,                     // where wires stop (px from center)
+  render(g, node) {               // (0,0) = center of the ground tile; up is -y
+    hexBlock(g, { color: node.color, label: node.label, icon: "globe" });
+  },
+};
+```
+
+Primitives (`iso/primitives.js`) — compose these, don't draw raw polygons unless you must:
+
+| Primitive | Use for |
+|---|---|
+| `hexBlock(g, {w, h, d, color, label, icon})` | services, gateways, caches — label + icon on top |
+| `boxBlock(g, {a, d, color, label, icon})` | queues, streams, buckets |
+| `cylinder(g, {rx, ry, hgt, color, icon})` | databases — then `pill()` beside it for the label |
+| `pedestal(g, {w, d, color})` → top y, then `phone(g, x, y)` / `monitor(g, x, y)` | clients — `pill()` below for the label |
+| `pill(g, x, y, text, {tone, icon})` | labels |
+| `icon(g, name, x, y, scale)` · `text(g, x, y, str, opts)` · `el(tag, attrs, parent)` | details |
+
+Icons available: see `iso/icons.js` (server, gateway, bell, sign, db, bolt, queue, lb, search, lambda, cog, globe, file, lock, stream, user).
+Add one there as `name: (g, el) => { el("path", { d: "…" }, g); }` in a 20×20 box centered on 0,0.
+
+Rules: no top-level DOM access in components (they are imported by Node in `validate`), no imports
+outside `iso/`, keep `render` pure (same node → same drawing).
+
+## Editor (`editor/`)
+- `store.js` — single state + `mutate()` (undo history, autosave via `PUT /api/diagrams/:name`).
+- `canvas.js` — draws a page (`drawScene`) and handles pointer input.
+- `registry.js` — loads `components/*.js` (cache-busted on change).
+- `panels/*.js` — topbar, library, stage (KPIs, tools, pages), inspector, steps, source, present.
+- `dom.js` — `h()` element helper and `render()` that keeps input focus.
+- `tools/serve.js` — static server + file API + SSE change events. `tools/validate.js` — CLI checks.
+
+Conventions: ES modules, `// @ts-check` + JSDoc types, no frameworks, no npm packages.
+Files written by the editor are formatted by `iso/format.js` (one node/link per line) — keep that layout when editing by hand, or run `npm run validate -- --format`.

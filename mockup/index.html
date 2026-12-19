@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Iso Studio — Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f1ebe0;
+    --paper: #faf6ee;
+    --card: #fffdf8;
+    --ink: #232323;
+    --muted: #7a736a;
+    --line: #2a2a2a;
+    --soft: #e4dccd;
+    --green: #b9dea0;
+    --green-d: #7fb865;
+    --blue: #b4c8f2;
+    --orange: #f6b98a;
+    --purple: #d4c8f3;
+    --yellow: #f7d77c;
+    --red: #e8786e;
+    --shadow: 3px 3px 0 var(--line);
+    --r: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--ink);
+    background: var(--bg);
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 14px;
+    padding: 0 16px;
+    border-bottom: 1.5px solid var(--soft);
+    background: var(--paper);
+  }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+  .logo b { background: var(--green); padding: 0 4px; border-radius: 4px; }
+  .doc-title { color: var(--muted); padding-left: 14px; border-left: 1.5px solid var(--soft); }
+  .doc-title strong { color: var(--ink); font-weight: 600; }
+  .seg {
+    display: flex; border: 1.5px solid var(--line); border-radius: 9px; overflow: hidden;
+    box-shadow: 2px 2px 0 var(--line); margin-left: auto;
+  }
+  .seg button { border: 0; background: var(--card); padding: 6px 14px; display: flex; gap: 6px; align-items: center; }
+  .seg button + button { border-left: 1.5px solid var(--line); }
+  .seg button.on { background: var(--green); font-weight: 700; }
+  .btn {
+    border: 1.5px solid var(--line); background: var(--card); border-radius: 9px;
+    padding: 6px 12px; box-shadow: 2px 2px 0 var(--line); display: inline-flex; gap: 6px; align-items: center;
+  }
+  .btn.primary { background: var(--green); font-weight: 700; }
+  .btn.ai { background: var(--purple); font-weight: 700; }
+  .ghost { border: 1.5px solid var(--soft); background: transparent; border-radius: 8px; padding: 5px 9px; }
+  .avatars { display: flex; }
+  .avatars span {
+    width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line);
+    display: grid; place-items: center; font-size: 11px; font-weight: 700; margin-left: -6px;
+  }
+
+  /* ---------- workspace ---------- */
+  .workspace {
+    display: grid;
+    grid-template-columns: 252px 1fr 318px;
+    gap: 12px; padding: 12px; min-height: 0;
+  }
+  .panel {
+    background: var(--paper); border: 1.5px solid var(--soft); border-radius: 14px;
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .panel h3 {
+    margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* library */
+  .lib { padding: 14px; gap: 12px; }
+  .search {
+    display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--soft); border-radius: 9px;
+    padding: 7px 10px; background: var(--card); color: var(--muted);
+  }
+  .search kbd { margin-left: auto; font: inherit; font-size: 10px; border: 1px solid var(--soft); border-radius: 4px; padding: 0 4px; }
+  .lib-scroll { overflow: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 2px; }
+  .cat-head { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 8px; }
+  .cat-head .dot { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--line); }
+  .cat-head .count { margin-left: auto; color: var(--muted); font-weight: 400; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .tile {
+    background: var(--card); border: 1.5px solid var(--soft); border-radius: 9px;
+    padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 10px; color: var(--muted); cursor: grab;
+  }
+  .tile:hover { border-color: var(--line); box-shadow: 2px 2px 0 var(--line); color: var(--ink); }
+  .tile svg { width: 54px; height: 40px; }
+  .mykit { border: 1.5px dashed var(--muted); border-radius: 9px; padding: 10px; text-align: center; color: var(--muted); }
+
+  /* canvas */
+  .stage { position: relative; background: var(--paper); border: 1.5px solid var(--soft); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  .stage-top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 0; position: relative; z-index: 2; }
+  .kpi {
+    border: 1.5px solid var(--soft); background: var(--card); border-radius: 9px; padding: 5px 10px 5px 12px;
+    border-left: 4px solid var(--green-d);
+  }
+  .kpi small { display: block; font-size: 9.5px; letter-spacing: .07em; color: var(--muted); text-transform: uppercase; }
+  .kpi b { font-size: 13px; }
+  .stage-top .right { margin-left: auto; display: flex; gap: 8px; }
+  .canvas { flex: 1; min-height: 0; position: relative; }
+  .canvas svg.main { width: 100%; height: 100%; display: block; }
+
+  .toolbar {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 4px; padding: 6px;
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+  }
+  .toolbar button { width: 34px; height: 34px; border: 0; background: transparent; border-radius: 8px; display: grid; place-items: center; position: relative; }
+  .toolbar button.on { background: var(--green); outline: 1.5px solid var(--line); }
+  .toolbar button:hover::after {
+    content: attr(data-tip); position: absolute; left: 42px; white-space: nowrap; background: var(--ink); color: #fff;
+    font-size: 10.5px; padding: 3px 7px; border-radius: 5px;
+  }
+  .toolbar hr { border: 0; border-top: 1.5px solid var(--soft); margin: 2px 4px; }
+
+  .zoom {
+    position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center;
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 9px; box-shadow: 2px 2px 0 var(--line);
+  }
+  .zoom button { border: 0; background: transparent; width: 30px; height: 28px; }
+  .zoom span { padding: 0 6px; border-left: 1.5px solid var(--soft); border-right: 1.5px solid var(--soft); line-height: 28px; }
+
+  .legend { position: absolute; left: 70px; bottom: 16px; display: flex; gap: 14px; color: var(--muted); font-size: 11px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid var(--line); margin-right: 5px; vertical-align: -1px; }
+
+  .ctx {
+    position: absolute; display: flex; gap: 2px; padding: 4px; background: var(--ink); border-radius: 9px;
+    box-shadow: 2px 2px 0 rgba(0,0,0,.25);
+  }
+  .ctx button { border: 0; background: transparent; color: #fff; padding: 4px 8px; border-radius: 6px; font-size: 11px; }
+  .ctx button:hover { background: #444; }
+  .ctx .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #fff; padding: 0; margin: 4px 3px; }
+
+  /* bottom: pages + steps */
+  .bottom { border-top: 1.5px solid var(--soft); background: var(--card); }
+  .pages { overflow-x: auto; display: flex; align-items: center; gap: 4px; padding: 6px 10px; }
+  .page {
+    white-space: nowrap; border: 1.5px solid var(--soft); background: var(--paper); padding: 5px 12px; border-radius: 8px; color: var(--muted);
+    display: flex; gap: 6px; align-items: center;
+  }
+  .page.on { border-color: var(--line); background: var(--green); color: var(--ink); font-weight: 700; box-shadow: 2px 2px 0 var(--line); }
+  .page .n { font-size: 10px; opacity: .7; }
+  .pages .add { white-space: nowrap; border: 1.5px dashed var(--muted); background: transparent; border-radius: 8px; padding: 4px 10px; color: var(--muted); }
+  .pages .meta { margin-left: auto; white-space: nowrap; color: var(--muted); font-size: 11px; }
+
+  .steps { display: none; padding: 10px 16px 12px; }
+  .steps .row { display: flex; align-items: flex-start; position: relative; }
+  .steps .row::before { content: ""; position: absolute; left: 20px; right: 20px; top: 14px; height: 2px; background: var(--line); }
+  .step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; color: var(--muted); font-size: 11px; text-align: center; }
+  .step b {
+    width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--green);
+    display: grid; place-items: center; color: var(--ink); font-size: 11px;
+  }
+  .step.todo b { background: var(--card); color: var(--muted); border-color: var(--muted); }
+  .step.on b { background: var(--ink); color: #fff; outline: 3px solid var(--green); }
+  .step.on { color: var(--ink); font-weight: 700; }
+
+  /* inspector */
+  .tabs { display: flex; gap: 4px; padding: 10px 10px 0; border-bottom: 1.5px solid var(--soft); }
+  .tabs button {
+    border: 1.5px solid transparent; border-bottom: 0; background: transparent; padding: 7px 12px; border-radius: 9px 9px 0 0; color: var(--muted);
+    margin-bottom: -1.5px;
+  }
+  .tabs button.on { background: var(--card); border-color: var(--soft); color: var(--ink); font-weight: 700; }
+  .tab-body { padding: 14px; overflow: auto; display: none; flex-direction: column; gap: 14px; flex: 1; background: var(--card); }
+  .tab-body.on { display: flex; }
+  .sel-head { display: flex; gap: 10px; align-items: center; }
+  .sel-head svg { width: 52px; height: 44px; }
+  .sel-head .t { font-weight: 800; font-size: 15px; }
+  .sel-head .k { color: var(--muted); font-size: 11px; }
+  .field label { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
+  .input { border: 1.5px solid var(--soft); border-radius: 8px; padding: 7px 9px; background: var(--paper); display: flex; justify-content: space-between; }
+  .swatches { display: flex; gap: 6px; }
+  .swatches span { width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--line); }
+  .swatches span.on { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { border: 1.5px solid var(--soft); border-radius: 20px; padding: 3px 9px; background: var(--paper); font-size: 11px; }
+  .chip.on { border-color: var(--line); background: var(--green); }
+  .note { background: #efe9fb; border: 1.5px solid #c8bdea; border-radius: 10px; padding: 10px; display: flex; gap: 8px; line-height: 1.5; }
+
+  .step-item { border: 1.5px solid var(--soft); border-radius: 10px; padding: 9px 10px; background: var(--paper); display: flex; gap: 9px; }
+  .step-item .num { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1.5px solid var(--line); background: var(--green); display: grid; place-items: center; font-size: 10.5px; font-weight: 700; }
+  .step-item.on { border-color: var(--line); box-shadow: 2px 2px 0 var(--line); background: var(--card); }
+  .step-item.on .num { background: var(--ink); color: #fff; }
+  .step-item p { margin: 3px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+  .step-item .diff { margin-top: 5px; display: flex; gap: 5px; flex-wrap: wrap; }
+  .diff span { font-size: 10px; border-radius: 4px; padding: 1px 5px; }
+  .diff .add { background: #dff0d3; } .diff .chg { background: #fbecc8; } .diff .anim { background: #e6defa; }
+
+  .chat { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .msg { border-radius: 10px; padding: 9px 11px; line-height: 1.5; }
+  .msg.user { background: var(--ink); color: #fff; align-self: flex-end; max-width: 88%; border-bottom-right-radius: 3px; }
+  .msg.bot { background: var(--paper); border: 1.5px solid var(--soft); border-bottom-left-radius: 3px; }
+  .msg.bot ul { margin: 6px 0; padding-left: 16px; }
+  .msg .acts { display: flex; gap: 6px; margin-top: 8px; }
+  .composer { border: 1.5px solid var(--line); border-radius: 10px; padding: 9px; box-shadow: 2px 2px 0 var(--line); background: var(--paper); }
+  .composer .ph { color: var(--muted); min-height: 34px; }
+  .composer .bar { display: flex; gap: 6px; align-items: center; }
+  .composer .bar .btn { margin-left: auto; padding: 4px 10px; }
+
+
+  .filehead { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; }
+  .live { color: var(--green-d); font-size: 11px; }
+  .code {
+    margin: 0; background: #262522; color: #e9e4d8; border-radius: 10px; padding: 10px 12px;
+    font: 11px/1.55 "JetBrains Mono", ui-monospace, monospace; overflow: auto; white-space: pre;
+  }
+  .code .k { color: #9fc3f7; } .code .s { color: #b9dea0; } .code .n { color: #f6b98a; } .code .c { color: #8a8478; }
+  .code .hl { background: rgba(185,222,160,.16); display: inline-block; width: 100%; }
+
+  /* present mode */
+  .narration { display: none; }
+  body.present .workspace { grid-template-columns: 0 1fr 330px; gap: 0 12px; }
+  body.present .lib { visibility: hidden; }
+  body.present .toolbar, body.present .ctx, body.present .pages, body.present .sel-ring, body.present .tabs, body.present .tab-body { display: none; }
+  body.present .steps { display: block; }
+  body.present .narration { display: flex; flex-direction: column; gap: 12px; padding: 16px; flex: 1; background: var(--card); }
+  .narration .tag { align-self: flex-start; background: var(--yellow); border: 1.5px solid var(--line); border-radius: 6px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; }
+  .narration h2 { margin: 0; font-size: 19px; line-height: 1.25; }
+  .narration p { margin: 0; line-height: 1.6; }
+  .narration .nav { margin-top: auto; display: flex; gap: 8px; }
+  .narration .nav .btn.primary { flex: 1; justify-content: center; }
+
+  /* svg */
+  .node { cursor: pointer; }
+  .node text { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .label-pill rect { fill: #fffdf8; stroke: var(--line); stroke-width: 1.5; }
+  .label-pill text { font-size: 11px; font-weight: 700; }
+  .sel-ring { fill: none; stroke: #4b7bec; stroke-width: 2; stroke-dasharray: 5 4; }
+  .handle { fill: #fff; stroke: #4b7bec; stroke-width: 2; }
+  .wire { stroke: var(--line); stroke-width: 2.2; fill: none; }
+  .wire.dash { stroke-dasharray: 6 5; stroke: #8f877b; }
+  .packet { stroke: var(--line); stroke-width: 1.5; }
+</style>
+</head>
+<body>
+  <!-- ================= TOP BAR ================= -->
+  <header class="topbar">
+    <div class="logo">
+      <svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 3 23 8.5 13 14 3 8.5Z" fill="#b9dea0" stroke="#232323" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 8.5V17l10 5.5V14ZM23 8.5V17l-10 5.5V14Z" fill="#7fb865" stroke="#232323" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      Iso <b>Studio</b>
+    </div>
+    <div class="doc-title">Projects / <strong>Chat System</strong> · <span style="color:var(--green-d)">● saved</span></div>
+    <div class="seg" role="tablist">
+      <button class="on" id="mDesign">✎ Design</button>
+      <button id="mPresent">▶ Present</button>
+    </div>
+    <button class="ghost">↶</button><button class="ghost">↷</button>
+    <div class="avatars"><span style="background:var(--orange)">T</span><span style="background:var(--purple)">✦</span></div>
+    <button class="btn" id="srcBtn">{ } Source</button>
+    <button class="ghost" title="Reload from disk">⟳</button>
+    <button class="btn">⇪ Export</button>
+    <button class="btn primary">Share</button>
+  </header>
+
+  <main class="workspace">
+    <!-- ================= LIBRARY ================= -->
+    <aside class="panel lib">
+      <h3>Components <span>⚙</span></h3>
+      <div class="search">⌕ Search components… <kbd>/</kbd></div>
+      <div class="lib-scroll" id="lib"></div>
+    </aside>
+
+    <!-- ================= CANVAS ================= -->
+    <section class="stage">
+      <div class="stage-top">
+        <div class="kpi"><small>Delivery time</small><b>110 ms</b></div>
+        <div class="kpi"><small>Open connections</small><b>20 M · 100 gateways</b></div>
+        <div class="kpi" style="border-left-color:var(--orange)"><small>Can lose a message</small><b>no</b></div>
+        <div class="right">
+          <button class="btn">⟲ Replay</button>
+          <button class="btn">❚❚ Pause</button>
+        </div>
+      </div>
+
+      <div class="canvas">
+        <svg class="main" id="scene" viewBox="-60 40 1010 560" preserveAspectRatio="xMidYMid meet"></svg>
+
+        <div class="toolbar">
+          <button class="on" data-tip="Select  V">➚</button>
+          <button data-tip="Hand  H">✋</button>
+          <hr />
+          <button data-tip="Connect  C">⤳</button>
+          <button data-tip="Region  R">▱</button>
+          <button data-tip="Text / pill  T">T</button>
+          <button data-tip="Packet flow  P">●</button>
+          <hr />
+          <button data-tip="Comment  M">💬</button>
+        </div>
+
+        <div class="ctx" id="ctx">
+          <button class="sw" style="background:var(--blue)"></button>
+          <button class="sw" style="background:var(--orange)"></button>
+          <button class="sw" style="background:var(--green)"></button>
+          <button title="Connect">⤳</button>
+          <button title="Duplicate">⧉</button>
+          <button title="Jump to this node in the source file">{ } Source</button>
+          <button>⋯</button>
+        </div>
+
+        <div class="legend">
+          <span><i style="background:var(--yellow)"></i>message</span>
+          <span><i style="background:#5b5b5b"></i>store write</span>
+          <span><i style="background:var(--orange)"></i>lookup</span>
+          <span><i style="background:var(--green)"></i>heartbeat</span>
+          <span><i style="background:var(--red)"></i>failed</span>
+        </div>
+
+        <div class="zoom"><button>−</button><span>100%</span><button>+</button><button title="Fit">⤢</button></div>
+      </div>
+
+      <div class="bottom">
+        <div class="pages">
+          <button class="page on"><span class="n">1</span>Overview</button>
+          <button class="page"><span class="n">2</span>Message flow</button>
+          <button class="page"><span class="n">3</span>Storage</button>
+          <button class="page"><span class="n">4</span>Failure: gateway dies</button>
+          <button class="add">+ Page</button>
+          <span class="meta">8 components · 9 links · 6 steps</span>
+        </div>
+        <div class="steps">
+          <div class="row" id="stepRow"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= INSPECTOR / STEPS / AI ================= -->
+    <aside class="panel">
+      <div class="tabs">
+        <button class="on" data-tab="inspect">Inspect</button>
+        <button data-tab="steps">Steps</button>
+        <button data-tab="source">{ } Source</button>
+      </div>
+
+      <div class="tab-body on" id="tab-inspect">
+        <div class="sel-head">
+          <svg viewBox="-60 -40 120 90" id="selIcon"></svg>
+          <div><div class="t">Chat Service</div><div class="k">Compute / Service · id: chat</div></div>
+        </div>
+        <div class="field"><label>Label</label><div class="input">Chat<br/>Service <span style="color:var(--muted)">2 lines</span></div></div>
+        <div class="field"><label>Color</label>
+          <div class="swatches">
+            <span class="on" style="background:var(--blue)"></span><span style="background:var(--orange)"></span>
+            <span style="background:var(--green)"></span><span style="background:var(--purple)"></span>
+            <span style="background:var(--yellow)"></span><span style="background:#e9e3d8"></span>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Shape</label><div class="input">Hex block ▾</div></div>
+          <div class="field"><label>Size</label><div class="input">L · 2×2 ▾</div></div>
+          <div class="field"><label>Icon</label><div class="input">server ▾</div></div>
+          <div class="field"><label>Elevation</label><div class="input">1 ▾</div></div>
+        </div>
+        <div class="field"><label>Properties</label>
+          <div class="input" style="flex-direction:column;gap:4px">
+            <span>replicas <b style="float:right">12</b></span>
+            <span>p99 latency <b style="float:right">40 ms</b></span>
+            <span style="color:var(--muted)">+ add property</span>
+          </div>
+        </div>
+        <div class="field"><label>Visible in steps</label>
+          <div class="chips"><span class="chip">1</span><span class="chip">2</span><span class="chip on">3</span><span class="chip on">4</span><span class="chip on">5</span><span class="chip on">6</span></div>
+        </div>
+        <div class="note"><span>💡</span><span>Tip: select two blocks and press <b>C</b> to connect. Add a <b>packet flow</b> to animate requests on a wire.</span></div>
+      </div>
+
+      <div class="tab-body" id="tab-steps">
+        <h3>Steps on this page <span>+ Step</span></h3>
+        <div id="stepList" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+
+      <div class="tab-body" id="tab-source">
+        <div class="filehead">
+          <span>📄 diagrams/<b>chat-system.json</b></span>
+          <span class="live">● watching</span>
+        </div>
+        <pre class="code" id="code"></pre>
+        <div class="note"><span>↻</span><span>Edit this file in your editor (or let an AI agent do it) — the canvas reloads when the file changes. Canvas edits are written back to the same file.</span></div>
+        <div class="filehead"><span>🧩 components/<b>hex-service.js</b></span><span style="color:var(--muted)">used by 1 node</span></div>
+        <pre class="code" id="code2"></pre>
+        <div style="display:flex;gap:8px">
+          <button class="btn" style="flex:1;justify-content:center">⧉ Copy path</button>
+          <button class="btn" style="flex:1;justify-content:center">✓ Validate</button>
+        </div>
+      </div>
+
+      <div class="narration">
+        <span class="tag">TRADE-OFF</span>
+        <div style="color:var(--muted);font-size:11px">STEP 6 / 6</div>
+        <h2>“Online” and “typing…” play by other rules</h2>
+        <p>Presence is ephemeral. Derive it from gateway heartbeats with a 30 s TTL, and only push updates to people who have the chat open.</p>
+        <div class="note"><span>✦</span><span><b>Key idea</b><br/>Messages are durable and ordered; presence is best-effort.</span></div>
+        <div style="color:var(--muted);font-size:10.5px;letter-spacing:.06em">WHAT CHANGED</div>
+        <div class="diff"><span class="add">+ Sessions TTL</span><span class="anim">● heartbeat flow</span></div>
+        <div class="nav"><button class="btn">← Back</button><button class="btn primary">Next: Recap →</button></div>
+      </div>
+    </aside>
+  </main>
+
+<script>
+/* ============================================================
+   Isometric helpers
+   ============================================================ */
+const NS = "http://www.w3.org/2000/svg";
+const C = {
+  blue: ["#cfdcf8", "#9fb6ea", "#7f98d6"],
+  orange: ["#fbd2b0", "#f3a978", "#de8d5a"],
+  green: ["#d3ecc0", "#a9d68b", "#86bd67"],
+  purple: ["#e2dafa", "#c3b4ef", "#a493dd"],
+  yellow: ["#fbe6a6", "#f3cd5e", "#dcb240"],
+  sand: ["#f6f1e7", "#e4dccd", "#cfc5b3"],
+};
+const TW = 34, TH = 17;               // half tile width / height (2:1 iso)
+const O = { x: 500, y: 150 };          // origin
+const iso = (gx, gy) => ({ x: O.x + (gx - gy) * TW, y: O.y + (gx + gy) * TH });
+
+const el = (tag, attrs = {}, parent) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+};
+const pts = a => a.map(p => p.join(",")).join(" ");
+
+/* tiny line icons drawn on top faces */
+const ICONS = {
+  server: g => { el("rect", { x: -9, y: -9, width: 18, height: 7, rx: 2 }, g); el("rect", { x: -9, y: 1, width: 18, height: 7, rx: 2 }, g); },
+  gateway: g => { el("rect", { x: -3, y: -10, width: 6, height: 5, rx: 1 }, g); el("rect", { x: -10, y: 4, width: 6, height: 5, rx: 1 }, g); el("rect", { x: 4, y: 4, width: 6, height: 5, rx: 1 }, g); el("path", { d: "M0 -5V0M-7 4V0H7V4" }, g); },
+  bell: g => { el("path", { d: "M-7 4H7L5 1V-3A5 5 0 0 0-5-3V1Z" }, g); el("path", { d: "M-2 7H2" }, g); },
+  sign: g => { el("path", { d: "M0 -10V10M-8 -6H6L9 -3 6 0H-8Z" }, g); },
+  db: g => { el("ellipse", { cx: 0, cy: -5, rx: 7, ry: 3 }, g); el("path", { d: "M-7 -5V5A7 3 0 0 0 7 5V-5M-7 0A7 3 0 0 0 7 0" }, g); },
+  bolt: g => { el("path", { d: "M2 -10-6 2H0L-2 10 6-2H0Z" }, g); },
+  queue: g => { el("rect", { x: -10, y: -6, width: 6, height: 12, rx: 1 }, g); el("rect", { x: -3, y: -6, width: 6, height: 12, rx: 1 }, g); el("rect", { x: 4, y: -6, width: 6, height: 12, rx: 1 }, g); },
+  lb: g => { el("path", { d: "M-9 0H-2M-2 0 7-7M-2 0 7 0M-2 0 7 7" }, g); },
+};
+function drawIcon(g, name, x, y, s = 1) {
+  const ig = el("g", { transform: `translate(${x},${y}) scale(${s})`, fill: "none", stroke: "#232323", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
+  ICONS[name] && ICONS[name](ig);
+}
+
+/* hex block (like the reference "Gateway" / "Chat Service") */
+function hexBlock(parent, cx, cy, { w = 104, h = 52, d = 22, color = "blue", label = "", icon = "server" } = {}) {
+  const [top, side, dark] = C[color];
+  const g = el("g", { class: "node" }, parent);
+  el("ellipse", { cx, cy: cy + d + 8, rx: w * 0.52, ry: h * 0.42, fill: "rgba(0,0,0,.08)" }, g);
+  const hw = w / 2, qw = w / 4, hh = h / 2;
+  // sides
+  el("polygon", { points: pts([[cx - hw, cy], [cx - qw, cy + hh], [cx - qw, cy + hh + d], [cx - hw, cy + d]]), fill: side, stroke: "#232323", "stroke-width": 2, "stroke-linejoin": "round" }, g);
+  el("polygon", { points: pts([[cx - qw, cy + hh], [cx + qw, cy + hh], [cx + qw, cy + hh + d], [cx - qw, cy + hh + d]]), fill: dark, stroke: "#232323", "stroke-width": 2, "stroke-linejoin": "round" }, g);
+  el("polygon", { points: pts([[cx + qw, cy + hh], [cx + hw, cy], [cx + hw, cy + d], [cx + qw, cy + hh + d]]), fill: side, stroke: "#232323", "stroke-width": 2, "stroke-linejoin": "round" }, g);
+  // top
+  el("polygon", { points: pts([[cx - hw, cy], [cx - qw, cy - hh], [cx + qw, cy - hh], [cx + hw, cy], [cx + qw, cy + hh], [cx - qw, cy + hh]]), fill: top, stroke: "#232323", "stroke-width": 2, "stroke-linejoin": "round" }, g);
+  // icon + label on top
+  const lines = label.split("\n");
+  drawIcon(g, icon, cx, cy - (lines.length > 1 ? 13 : 9), 0.95);
+  lines.forEach((t, i) => {
+    const tx = el("text", { x: cx, y: cy + 8 + i * 13 - (lines.length - 1) * 4, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#232323" }, g);
+    tx.textContent = t;
+  });
+  return g;
+}
+
+/* cylinder (database) */
+function cylinder(parent, cx, cy, { rx = 34, ry = 14, hgt = 40, color = "purple" } = {}) {
+  const [top, side] = C[color];
+  const g = el("g", { class: "node" }, parent);
+  el("ellipse", { cx, cy: cy + hgt + 8, rx: rx + 6, ry: ry + 2, fill: "rgba(0,0,0,.08)" }, g);
+  el("path", { d: `M${cx - rx} ${cy} V${cy + hgt} A${rx} ${ry} 0 0 0 ${cx + rx} ${cy + hgt} V${cy}`, fill: side, stroke: "#232323", "stroke-width": 2 }, g);
+  el("ellipse", { cx, cy, rx, ry, fill: top, stroke: "#232323", "stroke-width": 2 }, g);
+  drawIcon(g, "db", cx, cy + 26, 1);
+  return g;
+}
+
+/* phone on a pedestal (client) */
+function client(parent, cx, cy) {
+  const g = el("g", { class: "node" }, parent);
+  const [t, s, d] = C.sand;
+  const W = 78, H = 39, D = 10;
+  el("polygon", { points: pts([[cx - W, cy], [cx, cy + H], [cx, cy + H + D], [cx - W, cy + D]]), fill: s, stroke: "#232323", "stroke-width": 2, "stroke-linejoin": "round" }, g);
+  el("polygon", { points: pts([[cx, cy + H], [cx + W, cy], [cx + W, cy + D], [cx, cy + H + D]]), fill: d, stroke: "#232323", "stroke-width": 2, "stroke-linejoin": "round" }, g);
+  el("polygon", { points: pts([[cx - W, cy], [cx, cy - H], [cx + W, cy], [cx, cy + H]]), fill: t, stroke: "#232323", "stroke-width": 2, "stroke-linejoin": "round" }, g);
+  // phone: a slab standing up, skewed to iso
+  const p = el("g", { transform: `translate(${cx - 8},${cy - 12})` }, g);
+  el("polygon", { points: "0,0 26,-13 26,-71 0,-58", fill: "#3a3a3a", stroke: "#232323", "stroke-width": 2, "stroke-linejoin": "round" }, p);
+  el("polygon", { points: "-7,-4 0,0 0,-58 -7,-62", fill: "#232323" }, p);
+  el("polygon", { points: "3,-6 23,-16 23,-66 3,-56", fill: "#eef2fb" }, p);
+  el("polygon", { points: "7,-30 19,-36 19,-32 7,-26", fill: "#c3b4ef" }, p);
+  el("polygon", { points: "7,-40 16,-44.5 16,-40.5 7,-36", fill: "#c3b4ef" }, p);
+  return g;
+}
+
+function pill(parent, x, y, text, { bg = "#fffdf8", icon = "", w } = {}) {
+  const g = el("g", { class: "label-pill" }, parent);
+  const width = w || text.length * 7.3 + (icon ? 30 : 20);
+  const r = el("rect", { x: x - width / 2, y: y - 12, width, height: 24, rx: 12 }, g);
+  r.style.fill = bg;
+  const t = el("text", { x: x + (icon ? 7 : 0), y: y + 4, "text-anchor": "middle" }, g);
+  t.textContent = text;
+  if (icon) { const i = el("text", { x: x - width / 2 + 13, y: y + 4, "text-anchor": "middle", "font-size": 11 }, g); i.textContent = icon; }
+  return g;
+}
+
+/* wire with arrowheads + optional animated packets */
+function wire(parent, a, b, { dash = false, both = true, packets = [], curve = 0 } = {}) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+  const pa = { x: a.x + ux * (a.r || 50), y: a.y + uy * (a.r || 50) * 0.75 };
+  const pb = { x: b.x - ux * (b.r || 50), y: b.y - uy * (b.r || 50) * 0.75 };
+  let d;
+  if (curve) {
+    const mx = (pa.x + pb.x) / 2 - uy * curve, my = (pa.y + pb.y) / 2 + ux * curve;
+    d = `M${pa.x} ${pa.y} Q${mx} ${my} ${pb.x} ${pb.y}`;
+  } else d = `M${pa.x} ${pa.y} L${pb.x} ${pb.y}`;
+  const path = el("path", { d, class: "wire" + (dash ? " dash" : ""), "marker-end": dash ? "url(#arrG)" : "url(#arr)", "marker-start": both && !dash ? "url(#arrS)" : "" }, parent);
+  packets.forEach(([color, dur, begin, reverse]) => {
+    const c = el("circle", { r: 5.5, fill: color, class: "packet" }, parent);
+    const m = el("animateMotion", { dur: dur + "s", repeatCount: "indefinite", begin: begin + "s", path: d, keyPoints: reverse ? "1;0" : "0;1", keyTimes: "0;1", calcMode: "linear" }, c);
+  });
+  return path;
+}
+
+/* ============================================================
+   Scene
+   ============================================================ */
+const svg = document.getElementById("scene");
+const defs = el("defs", {}, svg);
+[["arr", "#232323", "auto"], ["arrS", "#232323", "auto-start-reverse"], ["arrG", "#8f877b", "auto"]].forEach(([id, c, o]) => {
+  const m = el("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: o }, defs);
+  el("path", { d: "M0 0 10 5 0 10Z", fill: c }, m);
+});
+
+// iso grid
+const grid = el("g", { stroke: "#e6dfd1", "stroke-width": 1 }, svg);
+for (let i = -16; i <= 16; i++) {
+  const a = iso(i, -16), b = iso(i, 16); el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y }, grid);
+  const c = iso(-16, i), d = iso(16, i); el("line", { x1: c.x, y1: c.y, x2: d.x, y2: d.y }, grid);
+}
+
+// node positions (screen space, iso-looking layout like the reference)
+const P = {
+  store: { x: 500, y: 92, r: 42 },
+  gw1:   { x: 330, y: 205, r: 54 },
+  chat:  { x: 515, y: 275, r: 62 },
+  push:  { x: 800, y: 250, r: 52 },
+  sess:  { x: 330, y: 365, r: 52 },
+  gw2:   { x: 690, y: 370, r: 54 },
+  alice: { x: 150, y: 300, r: 62 },
+  bob:   { x: 520, y: 470, r: 60 },
+  cara:  { x: 850, y: 470, r: 60 },
+};
+
+const wires = el("g", {}, svg);
+const nodes = el("g", {}, svg);
+
+wire(wires, P.alice, P.gw1, { packets: [["#f7d77c", 2.2, 0]] });
+wire(wires, P.gw1, P.chat, { packets: [["#f7d77c", 1.6, 0.6]] });
+wire(wires, P.chat, P.gw2, { packets: [["#f7d77c", 1.6, 1.2]] });
+wire(wires, P.gw2, P.bob, { packets: [["#f7d77c", 1.8, 1.8]] });
+wire(wires, P.gw2, P.cara);
+wire(wires, P.chat, P.sess, { packets: [["#f6b98a", 1.8, 0.3]] });
+wire(wires, P.chat, P.store, { dash: true, both: false, packets: [["#5b5b5b", 2, 0.8]] });
+wire(wires, P.chat, P.push, { dash: true, both: false });
+wire(wires, P.push, P.cara, { dash: true, both: false, curve: -30 });
+wire(wires, P.sess, P.gw1, { dash: true, both: false, packets: [["#b9dea0", 2.6, 0, true]] });
+
+// draw nodes back-to-front (by y)
+const draw = [
+  ["store", () => cylinder(nodes, P.store.x, P.store.y - 20)],
+  ["push", () => hexBlock(nodes, P.push.x, P.push.y, { color: "yellow", label: "Push\nAPNs/FCM", icon: "bell", w: 112, h: 56 })],
+  ["alice", () => client(nodes, P.alice.x, P.alice.y + 8)],
+  ["chat", () => hexBlock(nodes, P.chat.x, P.chat.y, { color: "blue", label: "Chat\nService", icon: "server", w: 120, h: 60, d: 26 })],
+  ["gw1", () => hexBlock(nodes, P.gw1.x, P.gw1.y, { color: "orange", label: "Gateway 1", icon: "gateway" })],
+  ["gw2", () => hexBlock(nodes, P.gw2.x, P.gw2.y, { color: "orange", label: "Gateway 2", icon: "gateway" })],
+  ["sess", () => hexBlock(nodes, P.sess.x, P.sess.y, { color: "green", label: "Sessions", icon: "sign", w: 96, h: 48 })],
+  ["cara", () => client(nodes, P.cara.x, P.cara.y + 8)],
+  ["bob", () => client(nodes, P.bob.x, P.bob.y + 8)],
+].sort((a, b) => P[a[0]].y - P[b[0]].y);
+draw.forEach(([, f]) => f());
+
+// selection on Chat Service
+const sel = el("g", { class: "sel-ring" }, svg);
+const s = P.chat, sw = 70, sh = 50;
+el("rect", { x: s.x - sw, y: s.y - sh + 6, width: sw * 2, height: sh * 2, rx: 10, class: "sel-ring" }, sel);
+[[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => el("rect", { x: s.x + a * sw - 4, y: s.y + 6 + b * sh - 4, width: 8, height: 8, rx: 2, class: "handle" }, sel));
+
+// labels / pills
+pill(svg, P.alice.x, P.alice.y + 72, "Alice", { icon: "👤" });
+pill(svg, P.bob.x, P.bob.y + 72, "Bob · typing…", { icon: "👤" });
+pill(svg, P.cara.x, P.cara.y + 72, "Cara", { icon: "👤" });
+pill(svg, P.store.x + 92, P.store.y - 18, "message store", { icon: "▤" });
+pill(svg, P.sess.x - 30, P.sess.y + 62, "bob: online · 30 s TTL", { bg: "#d3ecc0", icon: "♥" });
+pill(svg, P.alice.x + 10, P.alice.y - 92, "sees: Bob is online", { bg: "#d3ecc0", icon: "◉" });
+
+// floating context toolbar position (above selection)
+const ctx = document.getElementById("ctx");
+function placeCtx() {
+  const box = svg.getBoundingClientRect();
+  const [vx, vy, vw, vh] = svg.getAttribute("viewBox").split(" ").map(Number);
+  const k = Math.min(box.width / vw, box.height / vh);
+  const offX = (box.width - vw * k) / 2 - vx * k, offY = (box.height - vh * k) / 2 - vy * k;
+  ctx.style.left = (offX + s.x * k - ctx.offsetWidth / 2) + "px";
+  ctx.style.top = (offY + (s.y - sh - 4) * k - ctx.offsetHeight - 6) + "px";
+}
+addEventListener("resize", placeCtx); requestAnimationFrame(placeCtx);
+
+/* inspector icon */
+const si = document.getElementById("selIcon");
+hexBlock(si, 0, -6, { color: "blue", label: "", icon: "server", w: 90, h: 44, d: 18 });
+
+/* ============================================================
+   Library
+   ============================================================ */
+const LIB = [
+  { cat: "Compute", color: "#9fb6ea", items: [["Service", "hex", "blue", "server"], ["Gateway", "hex", "orange", "gateway"], ["Worker", "hex", "purple", "bolt"], ["Function", "hex", "yellow", "bolt"], ["LB", "hex", "sand", "lb"], ["Region", "region"]] },
+  { cat: "Data", color: "#c3b4ef", items: [["Database", "cyl", "purple"], ["Cache", "hex", "green", "bolt"], ["Queue", "hex", "sand", "queue"], ["Blob", "cyl", "sand"], ["Search", "hex", "blue", "sign"], ["Stream", "hex", "orange", "queue"]] },
+  { cat: "Clients", color: "#e4dccd", items: [["Phone", "phone"], ["Browser", "hex", "sand", "server"], ["Push", "hex", "yellow", "bell"]] },
+  { cat: "Annotate", color: "#a9d68b", items: [["Pill", "pill"], ["Packet", "dot"], ["Note", "note"]] },
+];
+const libEl = document.getElementById("lib");
+LIB.forEach(group => {
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `<div class="cat-head"><span class="dot" style="background:${group.color}"></span>${group.cat}<span class="count">${group.items.length}</span></div><div class="tiles"></div>`;
+  const tiles = wrap.querySelector(".tiles");
+  group.items.forEach(([name, kind, color, icon]) => {
+    const t = document.createElement("div");
+    t.className = "tile";
+    const sv = document.createElementNS(NS, "svg");
+    sv.setAttribute("viewBox", "-60 -42 120 90");
+    if (kind === "hex") hexBlock(sv, 0, -6, { color, icon, w: 92, h: 46, d: 18 });
+    else if (kind === "cyl") cylinder(sv, 0, -18, { rx: 30, ry: 12, hgt: 32, color });
+    else if (kind === "phone") { const g = el("g", { transform: "scale(.62) translate(0,30)" }, sv); client(g, 0, 0); }
+    else if (kind === "region") el("polygon", { points: "-50,0 0,-25 50,0 0,25", fill: "rgba(246,185,138,.25)", stroke: "#de8d5a", "stroke-width": 2.5, "stroke-dasharray": "8 6" }, sv);
+    else if (kind === "pill") { const g = el("g", { transform: "scale(1.5)" }, sv); pill(g, 0, 0, "label"); }
+    else if (kind === "dot") { [-30, 0, 30].forEach((x, i) => el("circle", { cx: x, cy: 0, r: 10, fill: ["#f7d77c", "#f6b98a", "#b9dea0"][i], stroke: "#232323", "stroke-width": 2.5 }, sv)); }
+    else if (kind === "note") { el("rect", { x: -40, y: -28, width: 80, height: 56, rx: 8, fill: "#efe9fb", stroke: "#232323", "stroke-width": 2.5 }, sv); el("path", { d: "M-26 -10H26M-26 4H14", stroke: "#232323", "stroke-width": 3 }, sv); }
+    t.appendChild(sv);
+    t.insertAdjacentHTML("beforeend", `<span>${name}</span>`);
+    tiles.appendChild(t);
+  });
+  libEl.appendChild(wrap);
+});
+libEl.insertAdjacentHTML("beforeend", `<div class="mykit">📁 components/ · 18 loaded<br/><small>add a file → appears here</small></div>`);
+
+/* ============================================================
+   Steps
+   ============================================================ */
+const STEPS = [
+  ["The brief", "20M users, messages never lost, in order.", [["add", "+ Alice, Bob"]]],
+  ["One server", "Start with a single Chat Service.", [["add", "+ Chat Service"]]],
+  ["Gateways", "Hold open connections on stateful gateways.", [["add", "+ Gateway 1, 2"], ["add", "+ region"]]],
+  ["Where is Bob?", "A session registry maps user → gateway.", [["add", "+ Sessions"], ["anim", "● lookup"]]],
+  ["Store first", "Write before delivering, then fan out.", [["add", "+ message store"], ["anim", "● store write"]]],
+  ["Presence", "Heartbeats with TTL; best-effort.", [["chg", "~ Sessions TTL"], ["anim", "● heartbeat"]]],
+];
+const row = document.getElementById("stepRow");
+const list = document.getElementById("stepList");
+STEPS.forEach(([t, p, diff], i) => {
+  const cls = i < 5 ? "" : "on";
+  row.insertAdjacentHTML("beforeend", `<div class="step ${cls}"><b>${i + 1}</b>${t}</div>`);
+  list.insertAdjacentHTML("beforeend", `<div class="step-item ${i === 5 ? "on" : ""}"><span class="num">${i + 1}</span><div><b>${t}</b><p>${p}</p><div class="diff">${diff.map(([k, v]) => `<span class="${k}">${v}</span>`).join("")}</div></div></div>`);
+});
+list.insertAdjacentHTML("beforeend", `<button class="btn ai" style="justify-content:center">✦ Draft steps from this page</button>`);
+
+
+/* source tab sample */
+const hl = t => t
+  .replace(/(\/\/.*)/g, '<span class="c">$1</span>')
+  .replace(/("[^"]*")(\s*:)/g, '<span class="k">$1</span>$2')
+  .replace(/:\s*("[^"]*")/g, ': <span class="s">$1</span>')
+  .replace(/\b(\d+(\.\d+)?)\b/g, '<span class="n">$1</span>');
+document.getElementById("code").innerHTML = hl(`{
+  "page": "overview",
+  "nodes": [
+    { "id": "chat", "type": "hex-service",
+      "at": [6, 4], "label": "Chat\\nService",
+      "color": "blue", "props": { "replicas": 12 } },
+    { "id": "gw1", "type": "gateway", "at": [3, 2] },
+    { "id": "store", "type": "database", "at": [6, 0] }
+  ],
+  "links": [
+    { "from": "gw1", "to": "chat", "flow": "message" },
+    { "from": "chat", "to": "store", "style": "dashed",
+      "flow": "store-write" }
+  ],
+  "steps": [
+    { "title": "Store first", "show": ["store"],
+      "animate": ["chat->store"] }
+  ]
+}`).replace(/(.*"id": "chat".*)/, '<span class="hl">$1</span>');
+document.getElementById("code2").textContent = `import { hexBlock, icon } from "../iso/primitives.js";
+
+export default {
+  type: "hex-service",
+  category: "Compute",
+  size: [2, 2],                  // tiles
+  props: { replicas: 1 },
+  render: (g, n) => hexBlock(g, {
+    color: n.color ?? "blue",
+    label: n.label, icon: icon.server,
+  }),
+};`;
+
+/* ============================================================
+   UI wiring (mockup only)
+   ============================================================ */
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".tab-body").forEach(x => x.classList.toggle("on", x.id === "tab-" + b.dataset.tab));
+});
+document.getElementById("srcBtn").onclick = () => document.querySelector('[data-tab="source"]').click();
+const setMode = present => {
+  document.body.classList.toggle("present", present);
+  document.getElementById("mPresent").classList.toggle("on", present);
+  document.getElementById("mDesign").classList.toggle("on", !present);
+  requestAnimationFrame(placeCtx);
+};
+document.getElementById("mPresent").onclick = () => setMode(true);
+document.getElementById("mDesign").onclick = () => setMode(false);
+if (location.hash === "#present") setMode(true);
+if (location.hash === "#source") document.querySelector('[data-tab="source"]').click();
+if (location.hash === "#steps") document.querySelector('[data-tab="steps"]').click();
+</script>
+</body>
+</html>

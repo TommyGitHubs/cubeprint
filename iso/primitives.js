@@ -1,0 +1,175 @@
+// @ts-check
+// Building blocks for components. Every primitive draws into an SVG group whose
+// (0,0) is the CENTER OF THE GROUND TILE the node stands on. Up is -y.
+//
+// A component's render() usually calls ONE block primitive (hexBlock, boxBlock,
+// cylinder, pedestal...) plus optional icon / pill. Keep components declarative.
+import { COLORS, INK, TONES } from "./tokens.js";
+import { ICONS } from "./icons.js";
+
+const NS = "http://www.w3.org/2000/svg";
+const FONT = '"JetBrains Mono", ui-monospace, Menlo, monospace';
+
+/**
+ * Create an SVG element.
+ * @param {string} tag
+ * @param {Record<string, any>} [attrs]
+ * @param {Element} [parent]
+ * @returns {SVGElement}
+ */
+export function el(tag, attrs = {}, parent) {
+  const n = /** @type {SVGElement} */ (document.createElementNS(NS, tag));
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, String(v));
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+/** @param {number[][]} a */
+const pts = (a) => a.map((p) => p.join(",")).join(" ");
+const EDGE = { stroke: INK, "stroke-width": 2, "stroke-linejoin": "round" };
+
+/** @param {string | undefined} c */
+export const palette = (c) => COLORS[/** @type {keyof COLORS} */ (c)] ?? COLORS.blue;
+
+/** Soft ground shadow. */
+export function shadow(g, rx, ry, y = 6) {
+  el("ellipse", { cx: 0, cy: y, rx, ry, fill: "rgba(0,0,0,.08)" }, g);
+}
+
+/** Draw a named icon from iso/icons.js centered at (x, y). */
+export function icon(g, name, x = 0, y = 0, scale = 1) {
+  const draw = ICONS[name];
+  if (!draw) return;
+  const ig = /** @type {SVGGElement} */ (el("g", {
+    transform: `translate(${x},${y}) scale(${scale})`,
+    fill: "none", stroke: INK, "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round",
+  }, g));
+  draw(ig, el);
+}
+
+/**
+ * Centered multi-line text. "\n" in `str` starts a new line.
+ * @param {Element} g @param {number} x @param {number} y @param {string} str
+ * @param {{size?: number, weight?: number, color?: string, lineHeight?: number}} [o]
+ */
+export function text(g, x, y, str, o = {}) {
+  const { size = 12, weight = 800, color = INK, lineHeight = 13 } = o;
+  const lines = String(str ?? "").split("\n");
+  lines.forEach((line, i) => {
+    const t = el("text", {
+      x, y: y + i * lineHeight - ((lines.length - 1) * lineHeight) / 2,
+      "text-anchor": "middle", "dominant-baseline": "middle",
+      "font-size": size, "font-weight": weight, fill: color, "font-family": FONT,
+    }, g);
+    t.textContent = line;
+  });
+}
+
+/**
+ * Hexagonal prism — the main "service" look. Icon + label sit on the top face.
+ * @param {Element} g
+ * @param {{w?: number, h?: number, d?: number, color?: string, label?: string, icon?: string}} o
+ *   w/h = width/height of the top hexagon, d = side height.
+ */
+export function hexBlock(g, o = {}) {
+  const { w = 104, h = 52, d = 22, color, label = "", icon: ic } = o;
+  const [top, side, dark] = palette(color);
+  const hw = w / 2, qw = w / 4, hh = h / 2, ty = -d; // top-face center y
+  shadow(g, hw * 1.02, hh * 0.85, hh * 0.35);
+  el("polygon", { points: pts([[-hw, ty], [-qw, ty + hh], [-qw, hh], [-hw, 0]]), fill: side, ...EDGE }, g);
+  el("polygon", { points: pts([[-qw, ty + hh], [qw, ty + hh], [qw, hh], [-qw, hh]]), fill: dark, ...EDGE }, g);
+  el("polygon", { points: pts([[qw, ty + hh], [hw, ty], [hw, 0], [qw, hh]]), fill: side, ...EDGE }, g);
+  el("polygon", { points: pts([[-hw, ty], [-qw, ty - hh], [qw, ty - hh], [hw, ty], [qw, ty + hh], [-qw, ty + hh]]), fill: top, ...EDGE }, g);
+  faceContent(g, ty, label, ic);
+}
+
+/**
+ * Square box (isometric cuboid). Good for queues, streams, storage buckets.
+ * @param {Element} g
+ * @param {{a?: number, d?: number, color?: string, label?: string, icon?: string}} o  a = half width of the top diamond.
+ */
+export function boxBlock(g, o = {}) {
+  const { a = 52, d = 26, color, label = "", icon: ic } = o;
+  const [top, side, dark] = palette(color);
+  const b = a / 2, ty = -d;
+  shadow(g, a * 1.02, b * 1.05, b * 0.3);
+  el("polygon", { points: pts([[-a, ty], [0, ty + b], [0, b], [-a, 0]]), fill: side, ...EDGE }, g);
+  el("polygon", { points: pts([[0, ty + b], [a, ty], [a, 0], [0, b]]), fill: dark, ...EDGE }, g);
+  el("polygon", { points: pts([[-a, ty], [0, ty - b], [a, ty], [0, ty + b]]), fill: top, ...EDGE }, g);
+  faceContent(g, ty, label, ic);
+}
+
+/** Icon + label stacked on a top face centered at (0, ty). */
+function faceContent(g, ty, label, ic) {
+  const lines = label ? String(label).split("\n").length : 0;
+  if (ic) icon(g, ic, 0, ty - (lines > 1 ? 13 : lines ? 9 : 0), 0.95);
+  if (lines) text(g, 0, ty + (ic ? (lines > 1 ? 9 : 8) : 0), label);
+}
+
+/**
+ * Cylinder (database, blob store). Label is NOT drawn on it — use pill() beside it.
+ * @param {Element} g
+ * @param {{rx?: number, ry?: number, hgt?: number, color?: string, icon?: string}} o
+ */
+export function cylinder(g, o = {}) {
+  const { rx = 34, ry = 14, hgt = 44, color = "purple", icon: ic = "db" } = o;
+  const [top, side] = palette(color);
+  shadow(g, rx + 8, ry + 3, 4);
+  el("path", { d: `M${-rx} ${-hgt} V0 A${rx} ${ry} 0 0 0 ${rx} 0 V${-hgt}`, fill: side, ...EDGE }, g);
+  el("ellipse", { cx: 0, cy: -hgt, rx, ry, fill: top, ...EDGE }, g);
+  if (ic) icon(g, ic, 0, -hgt / 2 + 6, 1);
+}
+
+/**
+ * Flat pedestal slab (stand for clients / devices).
+ * @param {Element} g @param {{w?: number, d?: number, color?: string}} o  w = half width.
+ */
+export function pedestal(g, o = {}) {
+  const { w = 74, d = 10, color = "sand" } = o;
+  const [top, side, dark] = palette(color);
+  const h = w / 2, ty = -d;
+  el("polygon", { points: pts([[-w, ty], [0, ty + h], [0, h], [-w, 0]]), fill: side, ...EDGE }, g);
+  el("polygon", { points: pts([[0, ty + h], [w, ty], [w, 0], [0, h]]), fill: dark, ...EDGE }, g);
+  el("polygon", { points: pts([[-w, ty], [0, ty - h], [w, ty], [0, ty + h]]), fill: top, ...EDGE }, g);
+  return ty;
+}
+
+/** A phone standing upright; (x, y) = where it touches the ground. */
+export function phone(g, x = 0, y = 0) {
+  const p = el("g", { transform: `translate(${x - 8},${y})` }, g);
+  el("polygon", { points: "0,0 26,-13 26,-71 0,-58", fill: "#3a3a3a", ...EDGE }, p);
+  el("polygon", { points: "-7,-4 0,0 0,-58 -7,-62", fill: INK }, p);
+  el("polygon", { points: "3,-6 23,-16 23,-66 3,-56", fill: "#eef2fb" }, p);
+  el("polygon", { points: "7,-30 19,-36 19,-32 7,-26", fill: "#c3b4ef" }, p);
+  el("polygon", { points: "7,-40 16,-44.5 16,-40.5 7,-36", fill: "#c3b4ef" }, p);
+}
+
+/** A desktop monitor standing on the ground at (x, y). */
+export function monitor(g, x = 0, y = 0) {
+  const p = el("g", { transform: `translate(${x},${y})` }, g);
+  el("polygon", { points: "-6,0 6,-6 10,-4 -2,2", fill: "#3a3a3a", ...EDGE }, p);
+  el("path", { d: "M2 -2V-16", stroke: INK, "stroke-width": 4 }, p);
+  el("polygon", { points: "-30,-14 34,-46 34,-90 -30,-58", fill: "#3a3a3a", ...EDGE }, p);
+  el("polygon", { points: "-26,-18 30,-46 30,-86 -26,-58", fill: "#eef2fb" }, p);
+  el("polygon", { points: "-20,-30 10,-45 10,-41 -20,-26", fill: "#c3b4ef" }, p);
+  el("polygon", { points: "-20,-40 20,-60 20,-56 -20,-36", fill: "#c3b4ef" }, p);
+}
+
+/**
+ * Rounded label pill. Width is estimated from the text (monospace).
+ * @param {Element} g @param {number} x @param {number} y @param {string} str
+ * @param {{tone?: string, icon?: string}} [o]
+ */
+export function pill(g, x, y, str, o = {}) {
+  const { tone = "plain", icon: ic } = o;
+  const s = String(str ?? "");
+  const w = s.length * 6.9 + (ic ? 34 : 22);
+  const pg = el("g", {}, g);
+  el("rect", { x: x - w / 2, y: y - 12, width: w, height: 24, rx: 12, fill: TONES[/** @type {keyof TONES} */ (tone)] ?? tone, stroke: INK, "stroke-width": 1.5 }, pg);
+  if (ic) {
+    const t = el("text", { x: x - w / 2 + 14, y: y + 1, "text-anchor": "middle", "dominant-baseline": "middle", "font-size": 11, "font-family": FONT, fill: INK }, pg);
+    t.textContent = ic;
+  }
+  text(pg, x + (ic ? 7 : 0), y + 1, s, { size: 11, weight: 700 });
+  return pg;
+}

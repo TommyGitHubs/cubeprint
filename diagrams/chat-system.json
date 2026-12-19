@@ -1,0 +1,124 @@
+{
+  "title": "Chat System",
+  "description": "Twenty million open connections, and a promise: every message arrives, in order, exactly once.",
+  "pages": [
+    {
+      "id": "overview",
+      "name": "Overview",
+      "kpis": [
+        { "label": "Delivery time", "value": "110 ms" },
+        { "label": "Open connections", "value": "20 M · 100 gateways" },
+        { "label": "Can lose a message", "value": "no", "tone": "orange" },
+        { "label": "Order guaranteed", "value": "yes" }
+      ],
+      "nodes": [
+        { "id": "store", "type": "database", "at": [2, 2], "label": "message store" },
+        { "id": "gw1", "type": "gateway", "at": [3, 7], "label": "Gateway 1" },
+        { "id": "chat", "type": "service", "at": [7, 7], "label": "Chat\nService", "props": { "replicas": 12, "p99": "40 ms" } },
+        { "id": "push", "type": "push", "at": [10, 3] },
+        { "id": "sess", "type": "registry", "at": [8, 13], "label": "Sessions" },
+        { "id": "gw2", "type": "gateway", "at": [12, 7], "label": "Gateway 2" },
+        { "id": "alice", "type": "phone", "at": [3, 12], "label": "Alice" },
+        { "id": "bob", "type": "phone", "at": [12, 12], "label": "Bob · typing…" },
+        { "id": "cara", "type": "phone", "at": [16, 7], "label": "Cara" }
+      ],
+      "links": [
+        { "from": "alice", "to": "gw1", "flow": "message" },
+        { "from": "gw1", "to": "chat", "flow": "message" },
+        { "from": "chat", "to": "gw2", "flow": "message" },
+        { "from": "gw2", "to": "bob", "flow": "message" },
+        { "from": "gw2", "to": "cara" },
+        { "from": "chat", "to": "sess", "flow": "lookup" },
+        { "from": "chat", "to": "store", "style": "dashed", "flow": "store-write" },
+        { "from": "chat", "to": "push", "style": "dashed" },
+        { "from": "push", "to": "cara", "style": "dashed", "flow": "push", "curve": -30 },
+        { "from": "gw1", "to": "sess", "style": "dashed", "flow": "heartbeat", "reverse": true }
+      ],
+      "labels": [
+        { "id": "sees-online", "text": "sees: Bob is online", "at": [1, 10], "tone": "green", "icon": "◉" },
+        { "id": "bob-ttl", "text": "bob: online · 30 s TTL", "at": [9, 14], "tone": "green", "icon": "♥" }
+      ],
+      "steps": [
+        {
+          "title": "The brief",
+          "tag": "GOAL",
+          "body": "Alice, Bob and Cara chat on their phones. 20 million of them are online at once, and no message may be lost or arrive out of order.",
+          "show": ["alice", "bob", "cara"]
+        },
+        {
+          "title": "One server",
+          "body": "Start simple: one Chat Service receives a message and hands it to the receiver.",
+          "show": ["chat"]
+        },
+        {
+          "title": "Gateways",
+          "body": "Phones keep a connection open. Stateful gateways hold those connections, so the Chat Service stays stateless.",
+          "show": ["gw1", "gw2"],
+          "flows": ["alice->gw1", "gw1->chat", "chat->gw2", "gw2->bob"]
+        },
+        {
+          "title": "Where is Bob?",
+          "body": "Which gateway holds Bob? A session registry maps user → gateway.",
+          "show": ["sess"],
+          "flows": ["chat->sess", "gw1->chat"]
+        },
+        {
+          "title": "Store first",
+          "tag": "DURABILITY",
+          "body": "Write the message to the store before delivering it. If delivery fails, it is still safe.",
+          "keyIdea": "Store first, then fan out.",
+          "show": ["store"],
+          "flows": ["gw1->chat", "chat->store", "chat->gw2", "gw2->bob"]
+        },
+        {
+          "title": "Presence",
+          "tag": "TRADE-OFF",
+          "body": "Presence is ephemeral. Derive “online” from gateway heartbeats with a 30 s TTL and only push updates to people who have the chat open.",
+          "keyIdea": "Messages are durable and ordered; presence is best-effort and may be seconds stale.",
+          "show": ["push", "sees-online", "bob-ttl"],
+          "flows": ["gw1->sess", "push->cara"]
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "name": "Storage",
+      "kpis": [{ "label": "Writes", "value": "1.2 M / s" }, { "label": "Retention", "value": "forever" }],
+      "nodes": [
+        { "id": "chat", "type": "service", "at": [4, 4], "label": "Chat\nService" },
+        { "id": "cache", "type": "cache", "at": [8, 1], "label": "Recent\nmessages" },
+        { "id": "store", "type": "database", "at": [9, 6], "label": "message store", "props": { "engine": "Cassandra" } },
+        { "id": "queue", "type": "queue", "at": [4, 9], "label": "Fan-out" },
+        { "id": "worker", "type": "worker", "at": [9, 10], "label": "Indexer" },
+        { "id": "search", "type": "search", "at": [13, 9] }
+      ],
+      "links": [
+        { "from": "chat", "to": "cache", "flow": "lookup" },
+        { "from": "chat", "to": "store", "style": "dashed", "flow": "store-write" },
+        { "from": "chat", "to": "queue", "style": "dashed", "arrows": "end", "flow": "message" },
+        { "from": "queue", "to": "worker", "arrows": "end", "flow": "message" },
+        { "from": "worker", "to": "search", "arrows": "end", "flow": "store-write" }
+      ],
+      "regions": [{ "id": "data-tier", "label": "data tier", "from": [6, 4], "to": [11, 8], "color": "purple" }]
+    },
+    {
+      "id": "gateway-dies",
+      "name": "Failure: gateway dies",
+      "kpis": [{ "label": "Reconnect", "value": "< 3 s", "tone": "orange" }, { "label": "Messages lost", "value": "0" }],
+      "nodes": [
+        { "id": "gw1", "type": "gateway", "at": [3, 6], "label": "Gateway 1" },
+        { "id": "chat", "type": "service", "at": [7, 5], "label": "Chat\nService" },
+        { "id": "gw2", "type": "gateway", "at": [11, 6], "label": "Gateway 2 ✕", "color": "red" },
+        { "id": "bob", "type": "phone", "at": [8, 11], "label": "Bob" },
+        { "id": "sess", "type": "registry", "at": [11, 1], "label": "Sessions" }
+      ],
+      "links": [
+        { "from": "gw2", "to": "bob", "style": "dashed", "flow": "failed" },
+        { "from": "bob", "to": "gw1", "flow": "message" },
+        { "from": "gw1", "to": "chat", "flow": "message" },
+        { "from": "chat", "to": "sess", "flow": "lookup" }
+      ],
+      "labels": [{ "id": "note", "text": "reconnect + resend from last ack", "at": [3, 11], "tone": "yellow", "icon": "↻" }]
+    }
+  ]
+}
