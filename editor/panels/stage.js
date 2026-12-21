@@ -4,6 +4,7 @@ import { h, render } from "../dom.js";
 import { FLOWS } from "../../iso/tokens.js";
 import { state, page, emit, mutate, setPage } from "../store.js";
 import { fit, zoomBy, renderCanvas } from "../canvas.js";
+import { replayIntro } from "../intro.js";
 
 const TOOLS = [
   ["select", "➚", "Select / move  V"],
@@ -20,7 +21,11 @@ export function renderStageTop(root) {
   render(root,
     (p.kpis ?? []).map((k) => h("div", { class: "kpi", style: k.tone ? { borderLeftColor: `var(--${k.tone === "plain" ? "soft" : k.tone})` } : null }, h("small", null, k.label), h("b", null, k.value))),
     h("div", { class: "right" },
-      h("button", { class: "btn", title: "Restart packet animations", onclick: () => /** @type {SVGSVGElement} */ (document.getElementById("canvas")).setCurrentTime(0) }, "⟲ Replay"),
+      h("button", { class: "btn", title: "Play this step's entrance and the packets again", onclick: () => {
+        /** @type {SVGSVGElement} */ (document.getElementById("canvas")).setCurrentTime(0);
+        replayIntro();
+        emit();
+      } }, "⟲ Replay"),
       h("button", { class: "btn", onclick: () => { state.paused = !state.paused; emit(); } }, state.paused ? "▶ Play" : "❚❚ Pause")),
   );
 }

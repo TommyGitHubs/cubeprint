@@ -2,7 +2,7 @@
 // Inspect tab: edit whatever is selected. Nothing selected → diagram & page settings.
 import { h } from "../dom.js";
 import { el } from "../../iso/primitives.js";
-import { COLORS, TONES, FLOWS, LINK_STYLES, ARROWS } from "../../iso/tokens.js";
+import { COLORS, WIRES, TONES, FLOWS, LINK_STYLES, ARROWS } from "../../iso/tokens.js";
 import { ID_RE, linkId, appearsAt } from "../../iso/schema.js";
 import { state, page, selected, mutate, emit, setPage } from "../store.js";
 import { registry } from "../registry.js";
@@ -189,6 +189,7 @@ function linkView(l) {
         LINK_STYLES.map((s) => h("option", { value: s, selected: (l.style ?? "solid") === s }, s)))),
       field("Arrows", h("select", { onchange: (e) => edit("arrows", (it) => { it.arrows = e.target.value; }) },
         ARROWS.map((a) => h("option", { value: a, selected: (l.arrows ?? (dashed ? "end" : "both")) === a }, a))))),
+    field("Color", swatches(l.color, WIRES, (c) => edit("color", (it) => { it.color = c; }), true)),
     field("Packet flow", h("select", { onchange: (e) => edit("flow", (it) => { it.flow = e.target.value || undefined; }) },
       h("option", { value: "", selected: !l.flow }, "none"),
       Object.entries(FLOWS).map(([k, f]) => h("option", { value: k, selected: l.flow === k }, f.label)))),

@@ -2,10 +2,11 @@
 // The isometric canvas: draws the current page and handles mouse/keyboard on it.
 import { el, pill, text } from "../iso/primitives.js";
 import { toScreen, toGrid, atScreen } from "../iso/projection.js";
-import { FLOWS, INK, COLORS } from "../iso/tokens.js";
+import { FLOWS, INK, COLORS, WIRES, WIRE_DASHED } from "../iso/tokens.js";
 import { linkId, visibleAt } from "../iso/schema.js";
 import { state, page, mutate, emit, freshId } from "./store.js";
 import { registry } from "./registry.js";
+import { syncIntro } from "./intro.js";
 
 /** @type {SVGSVGElement} */ let svg;
 /** @type {SVGGElement} */ let world;
@@ -36,7 +37,8 @@ export function mountCanvas(el_) {
     last = { width, height };
   }).observe(svg);
   const defs = el("defs", {}, svg);
-  for (const [id, color, orient] of [["arr", INK, "auto"], ["arrS", INK, "auto-start-reverse"], ["arrG", "#8f877b", "auto"], ["arrGS", "#8f877b", "auto-start-reverse"], ["arrB", "#4b7bec", "auto"], ["arrBS", "#4b7bec", "auto-start-reverse"]]) {
+  // one arrowhead pair per wire color: arr-<key> (end) and arr-<key>-s (start)
+  for (const [key, color] of Object.entries({ ...WIRES, dashed: WIRE_DASHED })) for (const [id, orient] of [[`arr-${key}`, "auto"], [`arr-${key}-s`, "auto-start-reverse"]]) {
     const m = el("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient }, defs);
     el("path", { d: "M0 0 10 5 0 10Z", fill: color }, m);
   }
@@ -73,6 +75,7 @@ export function renderCanvas() {
   scene.replaceChildren();
   overlay.replaceChildren();
   drawScene(scene, { interactive: true });
+  syncIntro(scene, state, page());
   drawOverlay();
   drawConnectors();
   if (state.paused) svg.pauseAnimations();
@@ -124,22 +127,25 @@ function drawScene(root, o) {
     const dashed = l.style === "dashed";
     const arrows = l.arrows ?? (dashed ? "end" : "both");
     const sel = state.sel?.kind === "link" && state.sel.id === id;
+    const tint = l.color && l.color in WIRES ? l.color : dashed ? "dashed" : "ink";
     const g = el("g", { "data-kind": "link", "data-id": id }, linkG);
+    // selection is a halo under the wire, so its own color stays visible while picking one
+    if (sel) el("path", { d, stroke: "#4b7bec", "stroke-opacity": 0.35, "stroke-width": 10, "stroke-linecap": "round", fill: "none" }, g);
     el("path", { d, stroke: "transparent", "stroke-width": 16, fill: "none", class: "hit" }, g);
     el("path", {
       d, fill: "none",
-      stroke: sel ? "#4b7bec" : dashed ? "#8f877b" : INK,
-      "stroke-width": sel ? 3 : 2.2,
+      stroke: tint === "dashed" ? WIRE_DASHED : WIRES[/** @type {keyof WIRES} */ (tint)],
+      "stroke-width": 2.2,
       "stroke-dasharray": dashed ? "6 5" : null,
-      "marker-end": arrows !== "none" ? `url(#${sel ? "arrB" : dashed ? "arrG" : "arr"})` : null,
-      "marker-start": arrows === "both" ? `url(#${sel ? "arrBS" : dashed ? "arrGS" : "arrS"})` : null,
+      "marker-end": arrows !== "none" ? `url(#arr-${tint})` : null,
+      "marker-start": arrows === "both" ? `url(#arr-${tint}-s)` : null,
     }, g);
     if (!visible) { g.setAttribute("opacity", "0.16"); continue; }
     if (l.flow && activeFlows.has(id)) {
       const f = FLOWS[/** @type {keyof FLOWS} */ (l.flow)];
       const len = pathLength(d);
       const dur = Math.max(1.1, len / 150);
-      const c = el("circle", { r: 5.5, fill: f?.color ?? "#fff", stroke: INK, "stroke-width": 1.5 }, packetG);
+      const c = el("circle", { r: 5.5, fill: f?.color ?? "#fff", stroke: INK, "stroke-width": 1.5, "data-packet": id }, packetG);
       el("animateMotion", {
         dur: `${dur.toFixed(2)}s`, repeatCount: "indefinite", path: d, calcMode: "linear",
         keyPoints: l.reverse ? "1;0" : "0;1", keyTimes: "0;1",
@@ -210,14 +216,82 @@ function center(n) {
   return { x: s.x, y: s.y - (def?.lift ?? 18) * k, r: (def?.radius ?? 50) * k };
 }
 
+const WIRE_GAP = 6; // px between a block's outline and the end of a wire (the arrow tip reaches ~3px further)
+
+/**
+ * Wire between two blocks. Each end stops just outside the block's DRAWN outline, so the
+ * block (painted after the wires) never covers the arrowhead.
+ */
 function linkPath(a, b, curve) {
   const A = center(a), B = center(b);
   const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-  const pa = { x: A.x + ux * A.r, y: A.y + uy * A.r * 0.75 };
-  const pb = { x: B.x - ux * B.r, y: B.y - uy * B.r * 0.75 };
+  // curved wires leave towards their control point
+  const C = { x: (A.x + B.x) / 2 - uy * curve, y: (A.y + B.y) / 2 + ux * curve };
+  const aim = (from, to) => {
+    const l = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    return { x: (to.x - from.x) / l, y: (to.y - from.y) / l };
+  };
+  const ua = curve ? aim(A, C) : { x: ux, y: uy }, ub = curve ? aim(B, C) : { x: -ux, y: -uy };
+  let ra = edgeDistance(a, A, ua) + WIRE_GAP, rb = edgeDistance(b, B, ub) + WIRE_GAP;
+  const room = Math.max(L - 16, L / 2); // blocks (nearly) touching: keep a short wire instead of a flipped one
+  if (ra + rb > room) { const f = room / (ra + rb); ra *= f; rb *= f; }
+  const pa = { x: A.x + ua.x * ra, y: A.y + ua.y * ra };
+  const pb = { x: B.x + ub.x * rb, y: B.y + ub.y * rb };
   if (!curve) return `M${r1(pa.x)} ${r1(pa.y)} L${r1(pb.x)} ${r1(pb.y)}`;
-  const mx = (pa.x + pb.x) / 2 - uy * curve, my = (pa.y + pb.y) / 2 + ux * curve;
-  return `M${r1(pa.x)} ${r1(pa.y)} Q${r1(mx)} ${r1(my)} ${r1(pb.x)} ${r1(pb.y)}`;
+  return `M${r1(pa.x)} ${r1(pa.y)} Q${r1(C.x)} ${r1(C.y)} ${r1(pb.x)} ${r1(pb.y)}`;
+}
+
+/** Distance from `c` (the block's attach point) to where the ray `u` last leaves the drawn block. */
+function edgeDistance(n, c, u) {
+  const s = atScreen(n.at), k = nodeScale(n);
+  const ox = (c.x - s.x) / k, oy = (c.y - s.y) / k; // ray origin in the block's own coordinates
+  let far = 0;
+  for (const [x1, y1, x2, y2] of outline(n)) {
+    const ex = x2 - x1, ey = y2 - y1, det = ex * u.y - ey * u.x;
+    if (Math.abs(det) < 1e-9) continue;
+    const t = (ex * (y1 - oy) - ey * (x1 - ox)) / det; // along the ray
+    const v = (u.x * (y1 - oy) - u.y * (x1 - ox)) / det; // along the segment
+    if (v >= 0 && v <= 1 && t > far) far = t;
+  }
+  return far ? far * k : c.r;
+}
+
+/** Outline segments per component (dropped with the old definition on hot reload), then per look. @type {WeakMap<object, Map<string, number[][]>>} */
+const outlines = new WeakMap();
+
+/** Edges [x1, y1, x2, y2] of every shape a block draws, unscaled, relative to its ground tile center. */
+function outline(n) {
+  const def = registry.get(n.type);
+  if (!def) return [];
+  let cache = outlines.get(def);
+  if (!cache) outlines.set(def, (cache = new Map()));
+  const key = JSON.stringify([n.label, n.color, n.props]);
+  const hit = cache.get(key);
+  if (hit) return hit;
+
+  const probe = /** @type {SVGGElement} */ (el("g", { visibility: "hidden" }, svg));
+  drawNode(probe, n);
+  const inv = probe.getCTM()?.inverse();
+  /** @type {number[][]} */ const segs = [];
+  for (const shape of /** @type {NodeListOf<SVGGeometryElement>} */ (probe.querySelectorAll("polygon, path, rect, ellipse, circle"))) {
+    const fill = shape.getAttribute("fill") ?? "";
+    const ctm = shape.getCTM();
+    if (fill.startsWith("rgba") || !inv || !ctm) continue; // soft shadows hide nothing
+    const m = inv.multiply(ctm);
+    const poly = shape instanceof SVGPolygonElement ? [...shape.points] : samplePoints(shape);
+    const q = poly.map((pt) => new DOMPoint(pt.x, pt.y).matrixTransform(m));
+    q.forEach((pt, i) => { const w = q[(i + 1) % q.length]; segs.push([pt.x, pt.y, w.x, w.y]); });
+  }
+  probe.remove();
+  if (cache.size > 200) cache.clear(); // labels being typed
+  cache.set(key, segs);
+  return segs;
+}
+
+/** @param {SVGGeometryElement} shape */
+function samplePoints(shape) {
+  const len = shape.getTotalLength(), N = 32;
+  return Array.from({ length: N }, (_, i) => shape.getPointAtLength((len * i) / N));
 }
 const r1 = (v) => Math.round(v * 10) / 10;
 

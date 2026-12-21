@@ -20,7 +20,7 @@ export default {
   props: {
     replicas: { type: "number", default: 1 },
   },
-  radius: 54, // wires stop this far from the center
+  radius: 54, // size of the hover frame (wires stop at the drawn outline by themselves)
   render(g, node) {
     hexBlock(g, { color: node.color, label: node.label, icon: "server" });
   },

@@ -40,6 +40,20 @@ export const FLOWS = {
   failed: { color: "#e8786e", label: "failed request" },
 };
 
+/** Wire colors ("color" of a link). Same keys as COLORS, but darker so thin lines read on the paper background. */
+export const WIRES = {
+  blue: "#3f66c9",
+  orange: "#d9692b",
+  green: "#4f9233",
+  purple: "#7a5fd0",
+  yellow: "#c4930f",
+  red: "#cf4437",
+  sand: "#a08a68",
+  ink: INK,
+};
+/** Dashed wires without a color. */
+export const WIRE_DASHED = "#8f877b";
+
 /** Link styles and arrow modes allowed in diagrams. */
 export const LINK_STYLES = ["solid", "dashed"];
 export const ARROWS = ["both", "end", "none"];

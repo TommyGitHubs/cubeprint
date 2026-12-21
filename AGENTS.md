@@ -68,6 +68,7 @@ Full typed spec: `iso/schema.js` (JSDoc typedefs). Short version:
 - **Colors**: `blue orange green purple yellow red sand ink`. **Tones** (pills): `plain green orange purple yellow red blue`.
 - **Flows** (animated packets): `message store-write lookup push heartbeat failed`.
 - **Link id** = `"from->to"` unless the link has its own `"id"`. Steps refer to links by this id.
+- **Link `color`** (optional): same names as block colors, drawn darker (`WIRES` in `iso/tokens.js`). Omitted → ink for solid, grey for dashed.
 - **Link defaults**: `style` solid; `arrows` both for solid, end for dashed.
 
 ### Coordinates — the isometric grid
@@ -103,11 +104,11 @@ import { hexBlock } from "../iso/primitives.js";
 export default {
   type: "cdn",                    // MUST equal the file name
   name: "CDN",                    // library label
-  category: "Network",            // Compute | Network | Data | Clients | AWS | AWS Network | Slack | Atlassian | (new group)
+  category: "Network",            // Compute | Languages | Network | Data | Clients | AWS | AWS Network | Slack | Atlassian | (new group)
   description: "Content delivery network edge cache.",
   defaults: { label: "CDN", color: "purple" },
   props: { pops: { type: "number", default: 200 } },   // shown in the inspector
-  radius: 54,                     // where wires stop (px from center)
+  radius: 54,                     // hover-frame size (px from center); wires stop at the drawn outline
   render(g, node) {               // (0,0) = center of the ground tile; up is -y
     hexBlock(g, { color: node.color, label: node.label, icon: "globe" });
   },
@@ -133,7 +134,8 @@ Slack-style: channel, message, thread, dm, mention, bot, app, webhook, slash, wo
 AWS extras: fanout, container, bus; Atlassian-style: ticket, test, page, branch;
 network extras: dns, wall; observability: chart, logs, trace, siren; external: cloud, card, mail;
 AI: spark, agent, embed, vector, guard, tool; compute/clients: chip, clock, vm; network: gauge, proxy, mesh;
-data: kv, warehouse, lake, graph, pipeline; security: vault, idcard; DevOps: cicd; AWS extras: k8s, query, topic, nn).
+data: kv, warehouse, lake, graph, pipeline; security: vault, idcard; DevOps: cicd; AWS extras: k8s, query, topic, nn;
+runnable files: jar, pyfile, terminal; languages: snake, coffee, gem, lang-js, lang-ts, lang-go, lang-rs, lang-c, lang-cpp, lang-cs, lang-kt, lang-swift, lang-php, lang-dart).
 Add one there as `name: (g, el) => { el("path", { d: "…" }, g); }` in a 20×20 box centered on 0,0.
 
 Rules: no top-level DOM access in components (they are imported by Node in `validate`), no imports
@@ -142,6 +144,7 @@ outside `iso/`, keep `render` pure (same node → same drawing).
 ## Editor (`editor/`)
 - `store.js` — single state + `mutate()` (undo history, autosave via `PUT /api/diagrams/:name`).
 - `canvas.js` — draws a page (`drawScene`) and handles pointer input. Hovering a block shows a dashed frame with 4 yellow connection handles (click → linked copy, drag → link to a block or drop a linked copy).
+- `intro.js` — Present mode entrance: new blocks drop in one by one (order = the `show` lists), then new wires grow. Timings are the constants at the top.
 - `panels/quickadd.js` — hold ⌥ Option over the canvas: floating component palette, drag tiles in; release ⌥ to close.
 - `layout.js` — resizable / collapsible side panels (drag the gutters, `[` `]`), saved in localStorage.
 - `registry.js` — loads `components/*.js` (cache-busted on change).

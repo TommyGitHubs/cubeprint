@@ -1,7 +1,7 @@
 // @ts-check
 // The diagram file format (diagrams/*.json) and the component contract (components/*.js).
 // Shared by the editor (browser) and tools/validate.js (Node). No DOM here.
-import { COLORS, FLOWS, LINK_STYLES, ARROWS, TONES } from "./tokens.js";
+import { COLORS, WIRES, FLOWS, LINK_STYLES, ARROWS, TONES } from "./tokens.js";
 
 /** @typedef {[number, number]} Tile  Grid position [x, y]. +x ↘, +y ↙ (see iso/projection.js). */
 
@@ -25,6 +25,7 @@ import { COLORS, FLOWS, LINK_STYLES, ARROWS, TONES } from "./tokens.js";
  * @property {"both"|"end"|"none"} [arrows] Default "both" for solid, "end" for dashed.
  * @property {string} [flow]    Key of FLOWS → animated packets on this link.
  * @property {boolean} [reverse] Packets travel to → from.
+ * @property {string} [color]   Key of WIRES (same names as block colors). Omitted = dark ink for solid, grey for dashed.
  * @property {number} [curve]   Bend in px (+/-). 0 = straight.
  */
 
@@ -71,7 +72,7 @@ import { COLORS, FLOWS, LINK_STYLES, ARROWS, TONES } from "./tokens.js";
  * @property {string} [description]
  * @property {{label?: string, color?: string}} [defaults]
  * @property {Record<string, PropSpec>} [props]
- * @property {number} [radius]      How far from the center wires stop (px). Default 50.
+ * @property {number} [radius]      Size (px from the center) of the hover frame / connect target. Default 50. Wires stop at the drawn outline.
  * @property {number} [lift]        Height (px) of the wire attach point above the ground. Default 18.
  * @property {(g: SVGGElement, node: Node & {label: string, color: string}) => void} render
  *           Draw into g. (0,0) = center of the ground tile. node already has defaults applied.
@@ -174,6 +175,7 @@ export function validateDiagram(doc, types) {
       if (!nodeIds.has(l.to)) e(`${p}.to`, `unknown node "${l.to}"`);
       if (l.from === l.to) e(p, "a link cannot connect a node to itself");
       if (l.style !== undefined && !LINK_STYLES.includes(l.style)) e(`${p}.style`, `must be one of ${LINK_STYLES.join(", ")}`);
+      if (l.color !== undefined && !(l.color in WIRES)) e(`${p}.color`, `unknown color "${l.color}" (${Object.keys(WIRES).join(", ")})`);
       if (l.arrows !== undefined && !ARROWS.includes(l.arrows)) e(`${p}.arrows`, `must be one of ${ARROWS.join(", ")}`);
       if (l.flow !== undefined && !(l.flow in FLOWS)) e(`${p}.flow`, `unknown flow "${l.flow}" (${Object.keys(FLOWS).join(", ")})`);
       const id = linkId(l);
