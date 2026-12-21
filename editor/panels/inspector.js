@@ -5,7 +5,7 @@ import { el } from "../../iso/primitives.js";
 import { COLORS, WIRES, TONES, FLOWS, LINK_STYLES, ARROWS } from "../../iso/tokens.js";
 import { ID_RE, linkId, appearsAt } from "../../iso/schema.js";
 import { state, page, selected, mutate, emit, setPage } from "../store.js";
-import { registry } from "../registry.js";
+import { registry, fileOf } from "../registry.js";
 import { deleteSelection, drawNode, nodeScale, SCALE_RANGE } from "../canvas.js";
 
 /** @returns {HTMLElement[]} */
@@ -135,7 +135,7 @@ function nodeView(n) {
     h("div", { class: "sel-head" }, preview, h("div", null,
       h("div", { class: "t" }, (n.label ?? def?.defaults?.label ?? n.id).replace(/\n/g, " ")),
       h("div", { class: "k" }, `${def?.category ?? "?"} / ${def?.name ?? n.type}`))),
-    def ? null : h("div", { class: "errors" }, `No component "${n.type}" in components/.`),
+    def ? null : h("div", { class: "errors" }, `No component "${n.type}" in components/ or custom-components/.`),
     h("div", { class: "grid2" },
       idField(n),
       field("Type", h("select", { onchange: (e) => edit("type", (it) => { it.type = e.target.value; }) },
@@ -172,7 +172,7 @@ function nodeView(n) {
           },
         }, "+ add property"))),
     stepSelect(n.id),
-    def?.description ? h("div", { class: "muted", style: { fontSize: "11px" } }, def.description, " — ", h("code", null, `components/${n.type}.js`)) : null,
+    def?.description ? h("div", { class: "muted", style: { fontSize: "11px" } }, def.description, " — ", h("code", null, fileOf(def))) : null,
     del("block"),
   ];
 }

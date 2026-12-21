@@ -1,15 +1,16 @@
 // @ts-check
-// Left panel: every component in components/, grouped by category.
+// Left panel: every component in components/ and custom-components/, grouped by category.
 // Drag a tile onto the canvas, or click it to drop it in the middle of the view.
 // Hold ⌥ Option (Alt) over the canvas for the same list as a floating palette (panels/quickadd.js).
 import { h, render } from "../dom.js";
 import { el } from "../../iso/primitives.js";
-import { registry } from "../registry.js";
+import { registry, fileOf } from "../registry.js";
 import { addNode, centerTile, drawNode, freeTileNear } from "../canvas.js";
 import { state } from "../store.js";
+import { openComponentForm } from "./componentform.js";
 
-const ORDER = ["Compute", "Languages", "Network", "Data", "Clients", "AI", "Observability", "Security", "DevOps", "External"];
-const CAT_COLOR = { Compute: "#9fb6ea", Languages: "#f7d77c", Network: "#e4dccd", Data: "#c3b4ef", Clients: "#f3cd5e", AI: "#a493dd", Observability: "#a9d68b", Security: "#ec9a90", DevOps: "#9fb6ea", External: "#f3a978" };
+const ORDER = ["Custom", "Compute", "Languages", "Network", "Data", "Clients", "AI", "Observability", "Security", "DevOps", "External"];
+const CAT_COLOR = { Custom: "#b9dea0", Compute: "#9fb6ea", Languages: "#f7d77c", Network: "#e4dccd", Data: "#c3b4ef", Clients: "#f3cd5e", AI: "#a493dd", Observability: "#a9d68b", Security: "#ec9a90", DevOps: "#9fb6ea", External: "#f3a978" };
 let query = "";
 
 /** @param {HTMLElement} root */
@@ -21,24 +22,31 @@ export function renderLibrary(root) {
   const previews = [];
 
   render(root,
-    h("h3", null, "Components", h("span", { title: "Files in components/" }, `${registry.types().length}`)),
+    h("h3", null, "Components", h("span", { title: "Files in components/ and custom-components/" }, `${registry.types().length}`)),
     h("input", {
       placeholder: "⌕ Search components…", value: query, "data-bind": "search",
       oninput: (e) => { query = e.target.value; renderLibrary(root); },
     }),
+    h("button", { class: "btn small", style: { justifyContent: "center" }, onclick: () => openComponentForm() }, "＋ New component"),
     h("div", { class: "lib-scroll" },
-      registry.failures().map(([f, msg]) => h("div", { class: "fail" }, `✕ components/${f}: ${msg}`)),
+      registry.failures().map(([f, msg]) => h("div", { class: "fail" }, `✕ ${f}: ${msg}`)),
       cats.map((cat) => {
         const items = all.filter((c) => c.category === cat).sort((a, b) => a.name.localeCompare(b.name));
         return h("div", null,
           h("div", { class: "cat-head" }, h("span", { class: "dot", style: { background: CAT_COLOR[cat] ?? "#e4dccd" } }), cat, h("span", { class: "count" }, items.length)),
-          h("div", { class: "tiles" }, items.map((c) => componentTile(c, previews))));
+          h("div", { class: "tiles" }, items.map((c) => (c.custom ? editable(c, componentTile(c, previews)) : componentTile(c, previews)))));
       }),
       !all.length ? h("div", { class: "muted" }, "No match.") : null,
-      h("div", { class: "mykit" }, "📁 components/ · ", registry.types().length, " loaded", h("br"), "copy ", h("code", null, "_template.js"), " → new file appears here"),
+      h("div", { class: "mykit" }, "📁 your components are saved in ", h("code", null, "custom-components/"), " (not in git)"),
     ),
   );
   fitPreviews(previews);
+}
+
+/** Adds the ✎ button to the tile of a custom component. */
+function editable(c, tile) {
+  tile.append(h("button", { class: "tile-edit", title: `Edit ${c.name}`, "aria-label": `Edit ${c.name}`, onclick: (e) => { e.stopPropagation(); openComponentForm(c.custom); } }, "✎"));
+  return tile;
 }
 
 /**
@@ -54,7 +62,7 @@ export function componentTile(c, previews, hooks = {}) {
   drawNode(g, { id: c.type, type: c.type, at: [0, 0] });
   previews.push(svg);
   return h("div", {
-    class: "tile", draggable: "true", title: `${c.description ?? c.name}\n(components/${c.type}.js)`,
+    class: "tile", draggable: "true", title: `${c.description ?? c.name}\n(${fileOf(c)})`,
     ondragstart: (e) => { e.dataTransfer.setData("text/iso-type", c.type); e.dataTransfer.effectAllowed = "copyMove"; hooks.ondragstart?.(e); },
     ondragend: (e) => hooks.ondragend?.(e),
     onclick: () => state.mode === "design" && addNode(c.type, freeTileNear(centerTile())),

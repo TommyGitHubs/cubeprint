@@ -11,6 +11,8 @@ import { fit } from "../canvas.js";
 import { openPanel } from "../layout.js";
 import { formatJSON } from "../../iso/format.js";
 import { COLORS } from "../../iso/tokens.js";
+import { validateCustom, normalizeCustom } from "../../iso/custom.js";
+import { saveCustom, refreshCustom } from "./componentform.js";
 
 const NAME = /^[a-z0-9][a-z0-9-_]*$/i;
 const FOLDER_COLORS = ["sand", "purple", "green", "blue", "orange", "red", "yellow", "ink"];
@@ -50,7 +52,7 @@ const toggleOpen = (key, on = !opened.has(key)) => {
 const folderOf = (name) => (name.includes("/") ? name.split("/")[0] : "");
 const baseOf = (name) => name.split("/").pop() ?? name;
 const join = (folder, base) => (folder ? `${folder}/${base}` : base);
-const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9-_]+/g, "-").replace(/^-+|-+$/g, "");
+export const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9-_]+/g, "-").replace(/^-+|-+$/g, "");
 
 /** "01-the-stakes" + meta → "01 · The Stakes" */
 export function folderLabel(id) {
@@ -197,8 +199,21 @@ async function readDoc(name) {
   return (await api(`/api/diagrams/${name}`, { cache: "no-store" })).json();
 }
 
+/** The custom components some diagrams use, as { customComponents: {type: def} } — or {} when there are none. */
+function customUsed(docs) {
+  /** @type {Record<string, any>} */ const out = {};
+  for (const doc of docs) for (const p of doc.pages ?? []) for (const n of p.nodes ?? []) {
+    const def = registry.get(n.type)?.custom;
+    if (def) out[n.type] = def;
+  }
+  return Object.keys(out).length ? { customComponents: out } : {};
+}
+
 async function exportDiagram(name) {
-  await attempt(async () => download(`${baseOf(name)}.json`, formatJSON(await readDoc(name)), "application/json"));
+  await attempt(async () => {
+    const doc = await readDoc(name);
+    download(`${baseOf(name)}.json`, formatJSON({ ...doc, ...customUsed([doc]) }), "application/json");
+  });
 }
 
 /** @param {string | null} folder  a folder id, "" = top-level diagrams only, null = everything */
@@ -211,7 +226,7 @@ async function exportBundle(folder) {
     /** @type {Record<string, any>} */
     const diagrams = {};
     for (const n of names) diagrams[n] = await readDoc(n);
-    const bundle = { isoStudio: "bundle", version: 1, exported: new Date().toISOString(), folders, diagrams };
+    const bundle = { isoStudio: "bundle", version: 1, exported: new Date().toISOString(), folders, ...customUsed(Object.values(diagrams)), diagrams };
     download(`${folder ? folder : "cubeprint-diagrams"}.iso.json`, JSON.stringify(bundle, null, 2) + "\n", "application/json");
     notify(`⇡ Exported ${names.length} diagram${names.length > 1 ? "s" : ""}`);
   });
@@ -225,6 +240,34 @@ function pickFiles(folder, keepFolders) {
   document.body.append(input);
   input.click();
   setTimeout(() => input.remove(), 60_000);
+}
+
+/**
+ * Install the custom components that came with an import. One that already exists here with the
+ * same content is reused; with different content the imported one gets a new name (my-x-2).
+ * @param {any} list {type: def} @param {string[]} skipped
+ * @returns {Promise<Map<string, string>>} imported type → type to use here
+ */
+async function importCustom(list, skipped) {
+  const map = new Map();
+  if (!list || typeof list !== "object") return map;
+  for (const [type, raw] of Object.entries(list)) {
+    const errs = validateCustom(raw, type);
+    if (errs.length) { skipped.push(`${type} (${errs[0]})`); continue; }
+    try {
+      for (let i = 1; ; i++) {
+        const name = i === 1 ? type : `${type.slice(0, 56)}-${i}`;
+        const def = normalizeCustom({ ...raw, type: name });
+        const here = registry.get(name)?.custom;
+        if (here && JSON.stringify(normalizeCustom(here)) !== JSON.stringify(def)) continue;
+        if (!here) await saveCustom(def, true);
+        map.set(type, name);
+        break;
+      }
+      await refreshCustom();
+    } catch (err) { skipped.push(`${type} (${/** @type {Error} */ (err).message})`); }
+  }
+  return map;
 }
 
 /**
@@ -248,8 +291,11 @@ export async function importFiles(files, folder, keepFolders) {
       }
     } else items.push([folder, file.name.replace(/(\.iso)?\.json$/i, ""), data]);
 
+    const renamed = await importCustom(data?.customComponents, skipped);
     for (const [fold, base, doc] of items) {
       if (!doc || typeof doc !== "object" || !Array.isArray(doc.pages)) { skipped.push(`${base} (no "pages")`); continue; }
+      delete doc.customComponents; // installed above; the diagram file stays plain
+      for (const p of doc.pages) for (const n of Array.isArray(p?.nodes) ? p.nodes : []) if (renamed.has(n?.type)) n.type = renamed.get(n.type);
       const target = freeName(fold && NAME.test(fold) ? fold : "", base);
       try {
         await api(`/api/diagrams/${target}?create=1`, { method: "PUT", body: formatJSON(doc) });

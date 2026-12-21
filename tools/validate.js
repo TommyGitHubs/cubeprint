@@ -1,4 +1,4 @@
-// Validate diagrams and components without opening the browser.
+// Validate diagrams, components and custom components without opening the browser.
 //   node tools/validate.js                     → every diagrams/**/*.json (one folder level) + every component
 //   node tools/validate.js diagrams/foo.json   → just that file
 // Exit code 1 when anything is wrong. Use --format to also rewrite files in the canonical layout.
@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { validateDiagram } from "../iso/schema.js";
 import { formatJSON } from "../iso/format.js";
-import { listDiagramFiles, listFolders, findSymlinks, FOLDER_COLORS } from "./tree.js";
+import { listDiagramFiles, listFolders, listCustom, findSymlinks, FOLDER_COLORS } from "./tree.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -51,6 +51,17 @@ for (const f of compFiles) {
   }
 }
 console.log(`✓ ${types.length} components: ${types.join(", ")}`);
+
+// ---- custom components (git-ignored data files, see iso/custom.js) ----
+const custom = await listCustom(path.join(ROOT, "custom-components"));
+for (const c of custom) {
+  if (!c.error) continue;
+  bad++;
+  console.log(`✗ custom-components/${c.type}.json\n    ${c.error}`);
+}
+const customTypes = custom.filter((c) => !c.error).map((c) => c.type);
+if (customTypes.length) console.log(`✓ ${customTypes.length} custom components: ${customTypes.join(", ")}`);
+types.push(...customTypes);
 
 // ---- diagrams ----
 const targets = files.length

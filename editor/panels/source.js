@@ -4,7 +4,7 @@
 import { h, esc } from "../dom.js";
 import { formatJSON } from "../../iso/format.js";
 import { state, page } from "../store.js";
-import { registry } from "../registry.js";
+import { registry, fileOf } from "../registry.js";
 
 /** @returns {HTMLElement[]} */
 export function sourceView() {
@@ -31,7 +31,7 @@ export function sourceView() {
       h("span", { class: "live" }, "● watching")),
     state.errors.length ? h("div", { class: "errors" }, h("b", null, `⚠ ${state.errors.length} problem(s)`), state.errors.slice(0, 12).map((e) => h("div", null, e))) : null,
     pre,
-    def ? h("div", { class: "filehead" }, h("span", null, "🧩 ", h("b", null, `components/${def.type}.js`)), h("span", { class: "muted" }, def.name)) : null,
+    def ? h("div", { class: "filehead" }, h("span", null, "🧩 ", h("b", null, fileOf(def))), h("span", { class: "muted" }, def.name)) : null,
     h("div", { class: "hrow" },
       h("button", { class: "btn", style: { flex: 1, justifyContent: "center" }, onclick: () => navigator.clipboard?.writeText(path) }, "⧉ Copy path"),
       h("button", { class: "btn", style: { flex: 1, justifyContent: "center" }, onclick: () => navigator.clipboard?.writeText(formatJSON(p)) }, "⧉ Copy page JSON")),

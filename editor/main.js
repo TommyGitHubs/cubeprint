@@ -32,7 +32,7 @@ function part(root, key, fn) {
 const docKey = () => JSON.stringify([state.doc, state.pageId, state.step, state.mode]);
 const parts = [
   part($("topbar"), () => JSON.stringify([state.name, state.doc.title, state.saveState, state.mode, state.errors.length, state.tree.folders, canUndo(), canRedo()]), renderTopbar),
-  part($("libTabs"), () => JSON.stringify([state.diagrams.length, registry.types().length]), renderLibTabs),
+  part($("libTabs"), () => JSON.stringify([state.diagrams.length, registry.version()]), renderLibTabs),
   part($("tree"), () => JSON.stringify([state.tree, state.name, state.pageId, state.doc.title, state.doc.pages.map((p) => [p.id, p.name])]), renderTree),
   part($("stageTop"), () => JSON.stringify([page().kpis, state.paused]), renderStageTop),
   part($("toolbar"), () => state.tool + state.mode, renderToolbar),
@@ -42,7 +42,7 @@ const parts = [
   part($("stepbar"), () => JSON.stringify([page().steps?.map((s) => s.title), state.step, state.mode]), renderStepbar),
   part($("narration"), docKey, renderNarration),
   part($("tabs"), () => state.tab + (page().steps?.length ?? 0), renderTabs),
-  part($("sidebody"), () => JSON.stringify([docKey(), state.sel, state.tab, state.errors, state.name, registry.types().length]), renderSide),
+  part($("sidebody"), () => JSON.stringify([docKey(), state.sel, state.tab, state.errors, state.name, registry.version()]), renderSide),
 ];
 
 function renderTabs(root) {
@@ -109,7 +109,7 @@ function connectEvents() {
     const evt = JSON.parse(msg.data);
     if (evt.kind === "app") return location.reload();
     if (evt.kind === "components") {
-      await registry.load();
+      await (evt.file.startsWith("custom-components/") ? registry.loadCustom() : registry.load());
       revalidate();
       renderLibrary($("library"));
       toast(`↻ ${evt.file}`);

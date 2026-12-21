@@ -3,6 +3,10 @@
 //
 // - Serves the project folder (127.0.0.1 only). Every PUT/POST/DELETE needs the header `X-Iso-Studio: 1`.
 // - GET  /api/components          → ["database.js", ...]   (components/*.js, files starting with _ are skipped)
+// - GET  /api/custom-components   → [{type, def} | {type, error}]   (custom-components/*.json, see iso/custom.js)
+// - PUT  /api/custom-components/:type → checks and writes the file (400 if invalid); ?create=1 → 409 if it exists
+// - DELETE /api/custom-components/:type → deletes the file
+// - GET  /api/custom-components/:type/usage → ["chat-system", ...]   diagrams with a block of that type
 // - GET  /api/diagrams            → ["chat-system", "01-the-stakes/mobile", ...]   (see tools/tree.js)
 // - GET  /api/tree                → { folders: [{id, name, color}], diagrams: [{name, title, pages: [{id, name}]}] }
 // - GET  /api/diagrams/:name      → diagrams/:name.json            (:name may be "folder/name")
@@ -17,13 +21,17 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { NAME, FOLDER_COLORS, validName, listFolders, listDiagramFiles } from "./tree.js";
+import { NAME, FOLDER_COLORS, validName, listFolders, listDiagramFiles, listCustom } from "./tree.js";
+import { CUSTOM_TYPE, validateCustom, normalizeCustom } from "../iso/custom.js";
 
 // Real path (symlinks resolved), so the "inside the project" checks below compare like with like.
 const ROOT = fs.realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."));
 const PORT = Number(process.env.PORT || process.argv[2] || 5173);
 const HOST = "127.0.0.1";
 const DIAGRAMS = path.join(ROOT, "diagrams");
+/** The user's own components: plain data, git-ignored, so the folder may not exist yet. */
+const CUSTOM = path.join(ROOT, "custom-components");
+fs.mkdirSync(CUSTOM, { recursive: true });
 const diagramFile = (name) => path.join(DIAGRAMS, `${name}.json`);
 const exists = (f) => fsp.access(f).then(() => true, () => false);
 const MIME = {
@@ -128,6 +136,43 @@ const server = http.createServer(async (req, res) => {
     try { p = decodeURIComponent(url.pathname); } catch { return send(res, 400, "bad URL", "text/plain"); }
 
     if (p === "/api/components") return json(res, 200, await listDir("components", ".js"));
+    if (p === "/api/custom-components") return json(res, 200, await listCustom(CUSTOM));
+    const c = p.match(/^\/api\/custom-components\/([^/]+)(\/usage)?$/);
+    if (c) {
+      const type = c[1];
+      if (!CUSTOM_TYPE.test(type)) return json(res, 400, { error: "bad component name" });
+      const file = path.join(CUSTOM, `${type}.json`);
+      if (!(await safePath(file, CUSTOM))) return unsafe(res);
+      if (c[2]) {
+        const used = [];
+        for (const d of await listDiagramFiles(DIAGRAMS)) {
+          let doc;
+          try { doc = JSON.parse(await fsp.readFile(d.file, "utf8")); } catch { continue; }
+          if (Array.isArray(doc?.pages) && doc.pages.some((q) => Array.isArray(q?.nodes) && q.nodes.some((n) => n?.type === type))) used.push(d.name);
+        }
+        return json(res, 200, used);
+      }
+      if (req.method === "PUT") {
+        let def;
+        try { def = JSON.parse(await readBody(req)); } catch { return json(res, 400, { error: "invalid JSON" }); }
+        const errs = validateCustom(def, type);
+        if (errs.length) return json(res, 400, { error: errs.join("; ") });
+        await fsp.mkdir(CUSTOM, { recursive: true });
+        try {
+          await fsp.writeFile(file, JSON.stringify(normalizeCustom(def), null, 2) + "\n", { flag: url.searchParams.has("create") ? "wx" : "w" });
+        } catch (err) {
+          if (err?.code === "EEXIST") return json(res, 409, { error: `${type}.json already exists` });
+          throw err;
+        }
+        return json(res, 200, { ok: true });
+      }
+      if (req.method === "DELETE") {
+        if (!(await exists(file))) return json(res, 404, { error: "not found" });
+        await fsp.unlink(file);
+        return json(res, 200, { ok: true });
+      }
+      return json(res, 405, { error: "method not allowed" });
+    }
     if (p === "/api/diagrams") return json(res, 200, (await listDiagramFiles(DIAGRAMS)).map((d) => d.name));
 
     if (p === "/api/tree") {
@@ -231,7 +276,7 @@ setInterval(() => {
 
 // watch folders → tell the editor what changed
 const timers = new Map();
-for (const [dir, kind] of [["diagrams", "diagrams"], ["components", "components"], ["iso", "app"], ["editor", "app"]]) {
+for (const [dir, kind] of [["diagrams", "diagrams"], ["components", "components"], ["custom-components", "components"], ["iso", "app"], ["editor", "app"]]) {
   const abs = path.join(ROOT, dir);
   // diagrams/ has folders: watch it recursively (filename is then "folder/file.json")
   fs.watch(abs, { recursive: dir === "diagrams" || dir === "editor" }, (_event, filename) => {

@@ -74,6 +74,7 @@ import { COLORS, WIRES, FLOWS, LINK_STYLES, ARROWS, TONES } from "./tokens.js";
  * @property {Record<string, PropSpec>} [props]
  * @property {number} [radius]      Size (px from the center) of the hover frame / connect target. Default 50. Wires stop at the drawn outline.
  * @property {number} [lift]        Height (px) of the wire attach point above the ground. Default 18.
+ * @property {import("./custom.js").CustomDef} [custom]  Set only on components made from custom-components/*.json.
  * @property {(g: SVGGElement, node: Node & {label: string, color: string}) => void} render
  *           Draw into g. (0,0) = center of the ground tile. node already has defaults applied.
  */
@@ -148,6 +149,7 @@ export function validateDiagram(doc, types) {
       claim(p, n.id);
       nodeIds.add(n.id);
       if (typeof n.type !== "string") e(`${p}.type`, "missing");
+      else if (types && !types.includes(n.type) && n.type.startsWith("my-")) e(`${p}.type`, `custom component "${n.type}" is not in custom-components/ (that folder is not in git: import a diagram export that contains it, or create it)`);
       else if (types && !types.includes(n.type)) e(`${p}.type`, `unknown component "${n.type}" (known: ${types.join(", ")})`);
       if (!isTile(n.at)) e(`${p}.at`, "must be [x, y] numbers");
       if (n.color !== undefined && !(n.color in COLORS)) e(`${p}.color`, `unknown color "${n.color}" (${Object.keys(COLORS).join(", ")})`);

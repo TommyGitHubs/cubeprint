@@ -31,6 +31,7 @@ and the side panel tells the story (`diagrams/serverless-checkout.json`, step 4 
 | Task | How |
 |---|---|
 | Add a block | Drag it from the library on the left onto the canvas, or click its tile |
+| Make your own block | **Components** tab → **＋ New component**: pick a shape, icon, color and properties. Hover its tile and click ✎ to edit or delete it |
 | Connect blocks | Press **C**, click block A then block B (hold Shift to keep connecting) |
 | Region / label | Press **R** and drag on the grid · press **T** and click to place a label |
 | Edit | Select it and change it in the **Inspect** tab; double-click to edit the label |
@@ -40,6 +41,16 @@ and the side panel tells the story (`diagrams/serverless-checkout.json`, step 4 
 | Export an image | **⇪ Export ▾** → SVG, PNG, JPG or PDF (grid included by default; untick *Include grid* to hide it) |
 
 Every change is saved automatically to `diagrams/<name>.json`.
+
+### Your own components
+
+Components made in the editor are saved in `custom-components/`, one JSON file each. That folder is **git-ignored**,
+so it never mixes with the project — and it is not backed up by git either.
+
+- They are plain data (shape, icon, color, properties); no code from these files runs.
+- To share a diagram that uses them, use **Export** in the Diagrams tab: the file carries the components it needs, and
+  importing it installs them. If a different component with the same name already exists, the imported one is renamed.
+- Committing such a diagram without them means teammates see a placeholder block and `npm run validate` fails for them.
 
 ## Using it as a team (via git)
 
@@ -92,6 +103,7 @@ docs/screenshots/   README images
 editor/             editor code (canvas, store, panels)
 iso/                tokens, isometric grid, shapes, schema, format
 components/         one file per block type (copy _template.js)
+custom-components/  your own components (.json, git-ignored)
 diagrams/           diagrams (.json), optionally grouped in folders
 tools/serve.js      local server: file API + auto-reload
 tools/validate.js   checks

@@ -1,3 +1,5 @@
 node_modules/
 .DS_Store
 .claude/
+# the user's own components (made with "New component" in the editor)
+/custom-components/

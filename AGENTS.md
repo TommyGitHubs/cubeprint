@@ -17,6 +17,7 @@ npm run validate   # check every diagram + component — run after every edit
 | Draw / change a diagram | `diagrams/<name>.json` or `diagrams/<folder>/<name>.json` | anything else |
 | Group diagrams | a folder `diagrams/<NN-folder>/` (+ optional `_folder.json`) | |
 | New kind of block | new file `components/<type>.js` (copy `components/_template.js`) | `editor/` |
+| The user's own block (local, not in git) | `custom-components/my-<name>.json` (data only, see below) | `components/` |
 | New icon for blocks | add a key in `iso/icons.js` | |
 | New color / flow type | `iso/tokens.js` (+ the list in `iso/schema.js` docs if relevant) | |
 | Editor behaviour / UI | `editor/` | |
@@ -37,6 +38,7 @@ diagrams/
 Folder and file names follow the id rule below. Files/folders starting with `_` or `.` are not diagrams.
 Import/export (Diagrams tab → ⇅ or a row's ⋯ menu): a single diagram is its plain `.json`; a folder or everything is a
 bundle `{ "isoStudio": "bundle", "version": 1, "folders": [{id, name, color}], "diagrams": { "<folder>/<name>": <diagram> } }`.
+Both also carry `"customComponents": { "<type>": <def> }` when a diagram uses custom components; import installs them and drops the key.
 
 Full typed spec: `iso/schema.js` (JSDoc typedefs). Short version:
 
@@ -141,19 +143,37 @@ Add one there as `name: (g, el) => { el("path", { d: "…" }, g); }` in a 20×20
 Rules: no top-level DOM access in components (they are imported by Node in `validate`), no imports
 outside `iso/`, keep `render` pure (same node → same drawing).
 
+## Custom components (`custom-components/*.json`)
+
+Made by the user with the "New component" form; **git-ignored**, data only — never put JS there, and don't use them in
+diagrams meant to be committed. Format, checks and renderer: `iso/custom.js` (editor, server and `validate` share it).
+
+```jsonc
+{
+  "type": "my-ledger",            // = file name, always starts with "my-"
+  "name": "Ledger", "category": "Custom", "description": "optional",
+  "base": "slab",                 // slab hex box cylinder phone tablet monitor browser person
+  "icon": "vault",                // key of iso/icons.js (slab, hex, box, cylinder)
+  "defaults": { "label": "Ledger", "color": "green" },
+  "props": { "version": { "type": "string", "default": "v2" } },
+  "sub": "version"                // slab only: the prop written on the right side
+}
+```
+
 ## Editor (`editor/`)
 - `store.js` — single state + `mutate()` (undo history, autosave via `PUT /api/diagrams/:name`).
 - `canvas.js` — draws a page (`drawScene`) and handles pointer input. Hovering a block shows a dashed frame with 4 yellow connection handles (click → linked copy, drag → link to a block or drop a linked copy).
 - `intro.js` — Present mode entrance: new blocks drop in one by one (order = the `show` lists), then new wires grow. Timings are the constants at the top.
 - `panels/quickadd.js` — hold ⌥ Option over the canvas: floating component palette, drag tiles in; release ⌥ to close.
 - `layout.js` — resizable / collapsible side panels (drag the gutters, `[` `]`), saved in localStorage.
-- `registry.js` — loads `components/*.js` (cache-busted on change).
+- `registry.js` — loads `components/*.js` (cache-busted on change) and `custom-components/*.json`.
+- `panels/componentform.js` — dialog to create / edit / delete a custom component.
 - `panels/diagrams.js` — left panel tabs (Diagrams | Components) and the diagrams folder tree: open, move (drag onto a folder), rename, folder color, import / export.
 - `panels/*.js` — topbar, library, stage (KPIs, tools, pages), inspector, steps, source, present.
 - `dom.js` — `h()` element helper and `render()` that keeps input focus.
 - `export.js` — Export menu: SVG / PNG / JPG / PDF of the current page (grid on by default, no libraries; the PDF embeds a 2× JPG).
 - `tooltip.js` — hover tooltips: give any element `data-tip` (name) and `data-tip-desc` (description).
-- `tools/serve.js` — localhost-only static server (rejects foreign `Host`/`Origin`; writes need header `X-Iso-Studio: 1`) + file API (`/api/tree`, `/api/diagrams/:folder/:name`, `/api/folders/:id`, `/api/move`) + SSE change events. `tools/tree.js` — diagram folder layout on disk. `tools/validate.js` — CLI checks.
+- `tools/serve.js` — localhost-only static server (rejects foreign `Host`/`Origin`; writes need header `X-Iso-Studio: 1`) + file API (`/api/tree`, `/api/diagrams/:folder/:name`, `/api/folders/:id`, `/api/move`, `/api/custom-components/:type`) + SSE change events. `tools/tree.js` — diagram folder layout on disk. `tools/validate.js` — CLI checks.
 
 Conventions: ES modules, `// @ts-check` + JSDoc types, no frameworks, no npm packages.
 Files written by the editor are formatted by `iso/format.js` (one node/link per line) — keep that layout when editing by hand, or run `npm run validate -- --format`.

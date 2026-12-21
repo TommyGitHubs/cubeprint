@@ -10,6 +10,7 @@
 // and so are symlinks (Dirent.isFile/isDirectory are false for them) — see safePath in serve.js.
 import fs from "node:fs/promises";
 import path from "node:path";
+import { validateCustom } from "../iso/custom.js";
 
 export const NAME = /^[a-z0-9][a-z0-9-_]*$/i;
 /** Folder icon colors (same keys as block colors in iso/tokens.js). */
@@ -45,6 +46,26 @@ export async function listDiagramFiles(dir) {
     }
   }
   return out.sort((a, b) => (a.name.includes("/") ? 1 : 0) - (b.name.includes("/") ? 1 : 0) || a.name.localeCompare(b.name));
+}
+
+/**
+ * Every custom-components/*.json, parsed and checked. The folder is git-ignored, so it may not exist.
+ * @param {string} dir @returns {Promise<{type: string, def?: any, error?: string}[]>}
+ */
+export async function listCustom(dir) {
+  const out = [];
+  for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    if (!e.isFile() || !visible(e.name) || !e.name.endsWith(".json")) continue;
+    const type = e.name.slice(0, -5);
+    try {
+      const def = JSON.parse(await fs.readFile(path.join(dir, e.name), "utf8"));
+      const errs = validateCustom(def, type);
+      out.push(errs.length ? { type, error: errs.join("; ") } : { type, def });
+    } catch (err) {
+      out.push({ type, error: `invalid JSON: ${err.message}` });
+    }
+  }
+  return out.sort((a, b) => a.type.localeCompare(b.type));
 }
 
 /**
