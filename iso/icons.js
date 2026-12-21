@@ -364,4 +364,53 @@ export const ICONS = {
     el("path", { d, "stroke-width": 1 }, g);
     for (const [x, ys] of L) for (const y of ys) el("circle", { cx: x, cy: y, r: 2, fill: "#fff" }, g);
   },
+
+  // ── files a service runs ─────────────────────────────────────────────────────
+  // lidded jar (Java archive)
+  jar: (g, el) => {
+    el("rect", { x: -5.5, y: -9, width: 11, height: 3.5, rx: 1 }, g);
+    el("path", { d: "M-4.5 -5.5C-7.5 -4-7.5 -2.5-7.5 -1V6.5A2.5 2.5 0 0 0-5 9H5A2.5 2.5 0 0 0 7.5 6.5V-1C7.5 -2.5 7.5 -4 4.5 -5.5M-7.5 0H7.5M-7.5 5H7.5" }, g);
+  },
+  // file with a small snake
+  pyfile: (g, el) => {
+    el("path", { d: "M-7 -10H3L7 -6V10H-7ZM3 -10V-6H7" }, g);
+    el("path", { d: "M3 -2H-1.5A1.75 1.75 0 0 0-1.5 1.5H1.5A1.75 1.75 0 0 1 1.5 5H-3" }, g);
+  },
+  // prompt in a window
+  terminal: (g, el) => {
+    el("rect", { x: -9, y: -7.5, width: 18, height: 15, rx: 2 }, g);
+    el("path", { d: "M-5 -3-1.5 0-5 3M1 3.5H5.5" }, g);
+  },
+
+  // ── programming languages (metaphors and lettermarks, no logos) ──────────────
+  snake: (g, el) => {
+    el("path", { d: "M8 -5.5C8 -9 2 -9 -2 -8S-8 -4.5-4.5 -2.5 6 -1 6 3-1 7.5-8 7" }, g);
+    el("circle", { cx: 5, cy: -5.8, r: 0.6, fill: "#232323" }, g);
+    el("path", { d: "M8 -5.5 10 -4" }, g);
+  },
+  coffee: (g, el) => {
+    el("path", { d: "M-8 -2H5V3A5 5 0 0 1 0 8H-3A5 5 0 0 1-8 3ZM5 -0.5H6.5A2.5 2.5 0 0 1 6.5 4.5H4.8M-4.5 -5C-6 -6.5-3 -7.5-4.5 -9.5M0.5 -5C-1 -6.5 2 -7.5 0.5 -9.5" }, g);
+  },
+  gem: (g, el) => el("path", { d: "M-5 -7H5L9 -2 0 8-9 -2ZM-9 -2H9M-5 -7-3 -2 0 8 3 -2 5 -7M-3 -2 0 -7 3 -2" }, g),
+  "lang-js": lettermark("JS"),
+  "lang-ts": lettermark("TS"),
+  "lang-go": lettermark("Go"),
+  "lang-rs": lettermark("Rs"),
+  "lang-c": lettermark("C"),
+  "lang-cpp": lettermark("C++"),
+  "lang-cs": lettermark("C#"),
+  "lang-kt": lettermark("Kt"),
+  "lang-swift": lettermark("Sw"),
+  "lang-php": lettermark("php"),
+  "lang-dart": lettermark("Da"),
 };
+
+/** Bold letters as an icon. @param {string} str */
+function lettermark(str) {
+  return (g, el) => {
+    el("text", {
+      x: 0, y: 0.5, "text-anchor": "middle", "dominant-baseline": "middle", fill: "#232323", stroke: "none",
+      "font-size": str.length > 2 ? 12 : 15, "font-weight": 800, "font-family": '"JetBrains Mono", ui-monospace, Menlo, monospace',
+    }, g).textContent = str;
+  };
+}

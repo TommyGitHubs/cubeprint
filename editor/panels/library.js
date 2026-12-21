@@ -8,8 +8,8 @@ import { registry } from "../registry.js";
 import { addNode, centerTile, drawNode, freeTileNear } from "../canvas.js";
 import { state } from "../store.js";
 
-const ORDER = ["Compute", "Network", "Data", "Clients", "AI", "Observability", "Security", "DevOps", "External"];
-const CAT_COLOR = { Compute: "#9fb6ea", Network: "#e4dccd", Data: "#c3b4ef", Clients: "#f3cd5e", AI: "#a493dd", Observability: "#a9d68b", Security: "#ec9a90", DevOps: "#9fb6ea", External: "#f3a978" };
+const ORDER = ["Compute", "Languages", "Network", "Data", "Clients", "AI", "Observability", "Security", "DevOps", "External"];
+const CAT_COLOR = { Compute: "#9fb6ea", Languages: "#f7d77c", Network: "#e4dccd", Data: "#c3b4ef", Clients: "#f3cd5e", AI: "#a493dd", Observability: "#a9d68b", Security: "#ec9a90", DevOps: "#9fb6ea", External: "#f3a978" };
 let query = "";
 
 /** @param {HTMLElement} root */
