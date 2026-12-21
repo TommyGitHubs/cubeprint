@@ -1,0 +1,108 @@
+{
+  "title": "BlackSheep Trading System",
+  "description": "Workbench backtest tay + live cho MGC: replay từng bar, đặt lệnh bằng tay, xem thống kê; Live qua TopstepX / CFD.",
+  "pages": [
+    {
+      "id": "overview",
+      "name": "Overview",
+      "kpis": [
+        { "label": "Instrument", "value": "MGC" },
+        { "label": "Khung", "value": "15s → 1M" },
+        { "label": "Nguồn bar", "value": "TopstepX · Databento · CFD" },
+        { "label": "Look-ahead", "value": "0", "tone": "green" }
+      ],
+      "nodes": [
+        { "id": "browser", "type": "browser", "at": [2, 22], "label": "Web app\nReact · Vite", "color": "blue" },
+        { "id": "iphone", "type": "phone-iphone", "at": [10, 26], "label": "iOS app\nCapacitor" },
+        { "id": "shared", "type": "service", "at": [1, 29], "label": "packages/\nshared TS", "color": "blue" },
+        { "id": "api", "type": "api", "at": [8, 20], "label": "FastAPI\n:8000", "color": "orange" },
+        { "id": "replay", "type": "service", "at": [7, 11], "label": "Replay\nLuyện", "color": "orange" },
+        { "id": "journal", "type": "service", "at": [3, 15], "label": "Journal\nThống kê", "color": "orange" },
+        { "id": "live", "type": "service", "at": [14, 21], "label": "Live +\nCổng chặn", "color": "red" },
+        { "id": "core", "type": "service", "at": [18, 12], "label": "core/\ncông thức", "color": "purple" },
+        { "id": "ingest", "type": "worker", "at": [9, 3], "label": "data/\ningest", "color": "orange" },
+        { "id": "broker", "type": "gateway", "at": [21, 18], "label": "broker/\nadapters", "color": "red" },
+        { "id": "duckdb", "type": "database", "at": [-1, 11], "label": "app.duckdb", "color": "green" },
+        { "id": "barfiles", "type": "blob", "at": [3, 7], "label": "Bar files\nMGC_CONT · cfd", "color": "green" },
+        { "id": "research", "type": "worker", "at": [15, 27], "label": "research/\ntrade_review", "color": "purple", "scale": 1.25 },
+        { "id": "news", "type": "third-party-api", "at": [4, 11], "label": "Lịch tin\nTier 1", "color": "sand" },
+        { "id": "databento", "type": "third-party-api", "at": [16, 4], "label": "Databento\n(trả phí)", "color": "sand" },
+        { "id": "topstepx", "type": "third-party-api", "at": [12, 15], "label": "TopstepX\nbars + lệnh", "color": "sand" },
+        { "id": "metaapi", "type": "third-party-api", "at": [24, 15], "label": "MetaAPI\nCFD Exness", "color": "sand" }
+      ],
+      "links": [
+        { "from": "browser", "to": "api", "flow": "message" },
+        { "from": "shared", "to": "browser", "style": "dashed", "flow": "lookup" },
+        { "from": "shared", "to": "iphone", "style": "dashed", "flow": "lookup" },
+        { "from": "iphone", "to": "topstepx", "style": "dashed", "flow": "message", "curve": 60 },
+        { "from": "api", "to": "replay", "flow": "message" },
+        { "from": "api", "to": "journal", "flow": "message" },
+        { "from": "api", "to": "live", "flow": "message" },
+        { "from": "api", "to": "news", "style": "dashed", "flow": "lookup", "curve": -60 },
+        { "from": "replay", "to": "barfiles", "flow": "lookup" },
+        { "from": "replay", "to": "core", "flow": "lookup" },
+        { "from": "journal", "to": "duckdb", "flow": "store-write" },
+        { "from": "live", "to": "core", "flow": "lookup" },
+        { "from": "live", "to": "broker", "flow": "message" },
+        { "from": "broker", "to": "topstepx", "flow": "message" },
+        { "from": "broker", "to": "metaapi", "flow": "message" },
+        { "from": "ingest", "to": "topstepx", "style": "dashed", "flow": "lookup" },
+        { "from": "ingest", "to": "databento", "style": "dashed", "flow": "lookup" },
+        { "from": "ingest", "to": "barfiles", "flow": "store-write" },
+        { "from": "research", "to": "core", "style": "dashed", "flow": "lookup", "curve": 40 }
+      ],
+      "labels": [
+        { "id": "tabs", "text": "Luyện · Thống kê · Live · Lớp học · Tin · Dữ liệu", "at": [-1, 19], "tone": "blue", "icon": "▤" },
+        { "id": "one-writer", "text": "1 writer = make api", "at": [-2, 15], "tone": "yellow", "icon": "🔒" },
+        { "id": "no-lookahead", "text": "chỉ bar đã đóng · phí luôn bật", "at": [17, 9], "tone": "purple", "icon": "✓" },
+        { "id": "gate", "text": "luật 1 · cooldown · khoá chuỗi thua", "at": [17, 21], "tone": "red", "icon": "✋" },
+        { "id": "budget", "text": "quote → confirm → fetch", "at": [18, 5], "tone": "orange", "icon": "$" }
+      ],
+      "steps": [
+        {
+          "title": "Hai client",
+          "tag": "CLIENTS",
+          "body": "Web app (React + Vite) cho mọi tab: Luyện, Thống kê, Live, Lớp học, Tin, Dữ liệu, Cài đặt. iOS app (Capacitor) chạy on-device: Live, Thống kê, Cài đặt. Cả hai dùng chung công thức TS trong packages/shared.",
+          "keyIdea": "Một công thức, một chỗ: TS ở packages/shared, Python ở core/.",
+          "show": ["browser", "iphone", "shared", "tabs"]
+        },
+        {
+          "title": "API mỏng",
+          "body": "FastAPI :8000: mỗi tab một router (replay, journal, symbols/market, news, databento, datamgmt, connections, classroom). Router chỉ gọi xuống backtest/, data/, live/.",
+          "show": ["api"],
+          "flows": ["browser->api"]
+        },
+        {
+          "title": "Luyện: replay từng bar",
+          "tag": "BACKTEST TAY",
+          "body": "ReplaySession đọc bar từ file, core/ tính MTF Cycle, S/R, Hurst, khớp lệnh (engine.py) với phí + 1 tick trượt giá. Khung lớn chỉ hiện khi đã đóng.",
+          "keyIdea": "Không look-ahead: tính trên bars[:n] = tính trên tất cả rồi cắt [:n].",
+          "show": ["replay", "core", "barfiles", "no-lookahead"],
+          "flows": ["api->replay", "replay->barfiles", "replay->core"]
+        },
+        {
+          "title": "Dữ liệu vào",
+          "tag": "DATA",
+          "body": "data/ ingest kéo bar TopstepX (15s chỉ ~2 tuần) vào MGC_CONT; Databento (trả phí) cho trades/MBO → footprint, DOM. API tự ingest bar cũ. Lịch tin Tier 1 lưu ở news_events.",
+          "show": ["ingest", "topstepx", "databento", "news", "budget"],
+          "flows": ["ingest->topstepx", "ingest->databento", "ingest->barfiles", "api->news"]
+        },
+        {
+          "title": "Thống kê & review",
+          "body": "Mỗi lệnh (Luyện hoặc Live) lưu vào app.duckdb kèm context (mtf_cycle, lỗi, tags). research/ và tools/trade_review đọc offline, import công thức từ core/.",
+          "keyIdea": "DuckDB chỉ có một writer: process make api.",
+          "show": ["journal", "duckdb", "research", "one-writer"],
+          "flows": ["api->journal", "journal->duckdb", "research->core"]
+        },
+        {
+          "title": "Live + Cổng chặn",
+          "tag": "RISK",
+          "body": "Lệnh Live đi qua Cổng chặn (live/gate.py) và checklist Trước khi gửi, rồi broker/ adapter gửi tới TopstepX (futures) hoặc MetaAPI (CFD). iOS gửi thẳng tới TopstepX với guard riêng.",
+          "keyIdea": "PRAC-… là Practice; mọi account khác là tiền thật.",
+          "show": ["live", "broker", "metaapi", "gate"],
+          "flows": ["api->live", "live->core", "live->broker", "broker->topstepx", "broker->metaapi", "iphone->topstepx"]
+        }
+      ]
+    }
+  ]
+}
