@@ -97,8 +97,11 @@ export function gifEncoder(width, height, palette, delay) {
   /** @type {Uint32Array | null} */ let last = null;
 
   return {
-    /** @param {Uint32Array} px width × height RGBA pixels; must not be reused by the caller */
-    add(px) {
+    /**
+     * @param {Uint32Array} px width × height RGBA pixels; must not be reused by the caller
+     * @param {number} [hold] time of this frame in 1/100 s, when it differs from `delay`
+     */
+    add(px, hold = delay) {
       const out = new Uint8Array(px.length).fill(CLEAR_INDEX);
       let x0 = width, x1 = -1, y0 = height, y1 = -1;
       for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i++) {
@@ -116,7 +119,7 @@ export function gifEncoder(width, height, palette, delay) {
       const w = x1 - x0 + 1, h = y1 - y0 + 1;
       const crop = new Uint8Array(w * h);
       for (let y = 0; y < h; y++) crop.set(out.subarray((y0 + y) * width + x0, (y0 + y) * width + x0 + w), y * w);
-      put(0x21, 0xf9, 4, 0x05, ...u16(delay), CLEAR_INDEX, 0); // keep the previous frame, index 255 is transparent
+      put(0x21, 0xf9, 4, 0x05, ...u16(hold), CLEAR_INDEX, 0); // keep the previous frame, index 255 is transparent
       put(0x2c, ...u16(x0), ...u16(y0), ...u16(w), ...u16(h), 0, 8);
       chunks.push(lzw(crop));
     },

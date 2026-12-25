@@ -34,7 +34,7 @@ export function syncIntro(root, state, page) {
   if (last?.scene !== scene || last.step !== state.step) {
     const before = last?.scene === scene ? visibleAt(page, last.step) : new Set();
     last = { scene, step: state.step };
-    intro = plan(page, state.step, before);
+    intro = matchMedia("(prefers-reduced-motion: reduce)").matches ? null : planIntro(page, state.step, before);
   }
   if (!intro) return;
   pose(root);
@@ -55,8 +55,7 @@ export function replayIntro() {
 }
 
 /** Start times for everything that is visible at `step` but was not in `before`. @returns {Intro | null} */
-function plan(page, step, before) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+export function planIntro(page, step, before) {
   const now = visibleAt(page, step);
   const isNew = (id) => now.has(id) && !before.has(id);
   // the order written in the steps' `show` lists; the rest first, back to front
@@ -87,13 +86,19 @@ function plan(page, step, before) {
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const r2 = (v) => Math.round(v * 100) / 100;
 
-/** Put every element where it belongs at the current time. */
+/** Pose the canvas at the current time. */
 function pose(root) {
   if (!intro) return;
-  const t = intro.t;
-  if (t >= intro.end) intro = null; // this last pass restores everything as drawn
-  const at = (start, ms) => (intro ? clamp((t - (start ?? 0)) / ms) : 1);
-  const cur = intro ?? done;
+  const cur = intro;
+  if (cur.t >= cur.end) intro = null; // this last pass restores everything as drawn
+  poseIntro(root, cur);
+}
+
+/** Put every element of a drawn page where it belongs at time `it.t`. @param {Element} root @param {Intro} it */
+export function poseIntro(root, it) {
+  const over = it.t >= it.end;
+  const at = (start, ms) => (over ? 1 : clamp((it.t - (start ?? 0)) / ms));
+  const cur = over ? done : it;
 
   for (const g of root.querySelectorAll('[data-kind="node"], [data-kind="label"], [data-kind="region"]')) {
     const id = g.getAttribute("data-id") ?? "";

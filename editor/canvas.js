@@ -750,23 +750,32 @@ function onDrop(e) {
 }
 
 // ------------------------------------------------------------------ export
+/** Standalone SVG text of the current page (everything visible). @param {{grid?: boolean}} [o] */
+export const exportSVG = (o = {}) => new XMLSerializer().serializeToString(exportScene(o).out);
+
 /**
- * Standalone SVG of the current page (everything visible).
- * @param {{grid?: boolean}} [o] grid: draw the isometric floor grid behind the diagram (default true)
+ * Standalone SVG element of the current page.
+ * @param {{grid?: boolean, step?: number, area?: DOMRect}} [o]
+ *   grid: draw the isometric floor grid behind the diagram (default true)
+ *   step: what Present mode shows at that step (default -1 = everything)
+ *   area: part of the page to frame (default: what is drawn)
+ * @returns {{out: SVGSVGElement, area: DOMRect}}
  */
-export function exportSVG(o = {}) {
+export function exportScene(o = {}) {
   const withGrid = o.grid ?? true;
   const out = /** @type {SVGSVGElement} */ (/** @type {unknown} */ (el("svg", { xmlns: "http://www.w3.org/2000/svg" })));
   out.appendChild(svg.querySelector("defs")?.cloneNode(true) ?? el("defs"));
   const g = /** @type {SVGGElement} */ (el("g", {}, out));
-  const keepStep = state.step, keepMode = state.mode;
-  state.step = -1;
-  state.mode = "design";
+  const { step: keepStep, mode: keepMode, sel: keepSel } = state;
+  state.step = o.step ?? -1;
+  state.mode = state.step < 0 ? "design" : "present";
+  state.sel = null; // no selection halo in the file
   document.body.appendChild(out); // needed for getBBox
   drawScene(g, { interactive: false });
   state.step = keepStep;
   state.mode = keepMode;
-  const b = g.getBBox();
+  state.sel = keepSel;
+  const b = o.area ?? g.getBBox();
   out.remove();
   const pad = 30;
   out.setAttribute("viewBox", `${b.x - pad} ${b.y - pad} ${b.width + pad * 2} ${b.height + pad * 2}`);
@@ -791,5 +800,5 @@ export function exportSVG(o = {}) {
     }
     out.insertBefore(grid, g);
   }
-  return new XMLSerializer().serializeToString(out);
+  return { out, area: b };
 }

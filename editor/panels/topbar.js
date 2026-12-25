@@ -1,7 +1,7 @@
 // @ts-check
 // Top bar: breadcrumb (folder / file → opens the Diagrams tab), title, save state, mode switch, undo/redo, export.
 import { h, render } from "../dom.js";
-import { state, emit, mutate, undo, redo, canUndo, canRedo } from "../store.js";
+import { state, page, emit, mutate, undo, redo, canUndo, canRedo } from "../store.js";
 import { folderLabel, setLibTab, openMenu } from "./diagrams.js";
 import { exportPage, exportGrid, setExportGrid } from "../export.js";
 import { setMode } from "./present.js";
@@ -54,20 +54,22 @@ function exportMenu(e) {
     ["PNG — image, sharp (2×)", run("png")],
     ["JPG — image, smaller file", run("jpg")],
     ["PDF — one page, for docs & print", run("pdf")],
-    ["GIF — animated, moving packets", exportGif],
+    ["GIF — animated, moving packets", () => exportGif("gif")],
+    ...(page().steps?.length ? [/** @type {[string, () => void]} */ (["GIF — plays the steps, like Present", () => exportGif("gif-steps")])] : []),
   ]);
 }
 
 /** A GIF takes a few seconds, so its progress shows in the toast. */
 let making = false;
-async function exportGif() {
+/** @param {"gif" | "gif-steps"} format */
+async function exportGif(format) {
   if (making) return;
   making = true;
   const t = /** @type {HTMLElement} */ (document.getElementById("toast"));
   const show = (/** @type {number} */ share) => { t.textContent = `Making GIF… ${Math.round(share * 100)}%`; t.classList.add("show"); };
   show(0);
   try {
-    await exportPage("gif", show);
+    await exportPage(format, show);
   } catch (err) {
     alert(`Export failed: ${/** @type {Error} */ (err).message}`);
   } finally {

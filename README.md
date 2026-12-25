@@ -38,7 +38,7 @@ and the side panel tells the story (`diagrams/serverless-checkout.json`, step 4 
 | Pages | Tabs below the canvas, **+ Page**, double-click to rename |
 | Steps | **Steps** tab: add a step, select it, then add blocks → they appear at that step |
 | Present | **▶ Present** (key P), ← → to change step, Esc to exit |
-| Export an image | **⇪ Export ▾** → SVG, PNG, JPG, PDF or animated GIF (grid included by default; untick *Include grid* to hide it) |
+| Export an image | **⇪ Export ▾** → SVG, PNG, JPG, PDF or animated GIF: moving packets, or the steps played like Present (grid included by default; untick *Include grid* to hide it) |
 
 Every change is saved automatically to `diagrams/<name>.json`.
 

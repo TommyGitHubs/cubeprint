@@ -171,7 +171,7 @@ diagrams meant to be committed. Format, checks and renderer: `iso/custom.js` (ed
 - `panels/diagrams.js` — left panel tabs (Diagrams | Components) and the diagrams folder tree: open, move (drag onto a folder), rename, folder color, import / export.
 - `panels/*.js` — topbar, library, stage (KPIs, tools, pages), inspector, steps, source, present.
 - `dom.js` — `h()` element helper and `render()` that keeps input focus.
-- `export.js` — Export menu: SVG / PNG / JPG / PDF / animated GIF of the current page (grid on by default, no libraries; the PDF embeds a 2× JPG; the GIF is a seamless loop of the packets, all steps shown).
+- `export.js` — Export menu: SVG / PNG / JPG / PDF / animated GIF of the current page (grid on by default, no libraries; the PDF embeds a 2× JPG; one GIF is a seamless loop of the packets with all steps shown, the other plays the steps with their narration, reusing the entrance from `intro.js`).
 - `gif.js` — GIF encoder (palette, frame differences, LZW); no DOM.
 - `tooltip.js` — hover tooltips: give any element `data-tip` (name) and `data-tip-desc` (description).
 - `tools/serve.js` — localhost-only static server (rejects foreign `Host`/`Origin`; writes need header `X-Iso-Studio: 1`) + file API (`/api/tree`, `/api/diagrams/:folder/:name`, `/api/folders/:id`, `/api/move`, `/api/custom-components/:type`) + SSE change events. `tools/tree.js` — diagram folder layout on disk. `tools/validate.js` — CLI checks.
