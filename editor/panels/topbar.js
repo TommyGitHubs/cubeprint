@@ -3,7 +3,8 @@
 import { h, render } from "../dom.js";
 import { state, page, emit, mutate, undo, redo, canUndo, canRedo } from "../store.js";
 import { folderLabel, setLibTab, openMenu } from "./diagrams.js";
-import { exportPage, exportGrid, setExportGrid } from "../export.js";
+import { exportPage, exportMovie, exportGrid, setExportGrid, exportSize, setExportSize } from "../export.js";
+import { SIZES } from "../movie.js";
 import { setMode } from "./present.js";
 
 const SAVE_TEXT = { saved: "● saved", saving: "○ saving…", unsaved: "○ unsaved", error: "✕ save failed", reloaded: "↻ reloaded from disk" };
@@ -38,38 +39,60 @@ export function renderTopbar(root) {
     h("button", { class: "ghost", title: "Undo (⌘Z)", disabled: !canUndo(), onclick: undo }, "↶"),
     h("button", { class: "ghost", title: "Redo (⇧⌘Z)", disabled: !canRedo(), onclick: redo }, "↷"),
     h("button", { class: "btn", onclick: () => { state.tab = "source"; if (present) setMode("design"); emit(); } }, "{ } Source"),
-    h("button", { class: "btn primary", "data-tip": "Export", "data-tip-desc": "Download the current page as SVG, PNG, JPG, PDF or animated GIF. The floor grid is included unless you turn it off in this menu.", onclick: exportMenu }, "⇪ Export ▾"),
+    h("button", { class: "btn primary", "data-tip": "Export", "data-tip-desc": "Download the current page as SVG, PNG, JPG, PDF, animated GIF or MP4 video. The floor grid is included unless you turn it off in this menu.", onclick: exportMenu }, "⇪ Export ▾"),
   );
 }
 
-/** Export menu: grid toggle (stays open) + one item per format. @param {MouseEvent} e */
+/** Export menu: grid toggle and animation size (both keep it open) + one item per format. @param {MouseEvent} e */
 function exportMenu(e) {
-  const run = (/** @type {import("../export.js").Format} */ f) => () => exportPage(f).catch((err) => alert(`Export failed: ${err.message}`));
+  const still = (/** @type {import("../export.js").StillFormat} */ f) => () => exportPage(f).catch((err) => alert(`Export failed: ${err.message}`));
+  const movie = (/** @type {import("../export.js").MovieFormat} */ f) => () => makeMovie(f);
+  const steps = !!page().steps?.length;
   openMenu(e, [
     h("label", { class: "menu-check" },
       h("input", { type: "checkbox", checked: exportGrid(), onchange: (ev) => setExportGrid(ev.target.checked) }),
       "Include grid"),
     "-",
-    ["SVG — vector, editable", run("svg")],
-    ["PNG — image, sharp (2×)", run("png")],
-    ["JPG — image, smaller file", run("jpg")],
-    ["PDF — one page, for docs & print", run("pdf")],
-    ["GIF — animated, moving packets", () => exportGif("gif")],
-    ...(page().steps?.length ? [/** @type {[string, () => void]} */ (["GIF — plays the steps, like Present", () => exportGif("gif-steps")])] : []),
+    ["SVG — vector, editable", still("svg")],
+    ["PNG — image, sharp (2×)", still("png")],
+    ["JPG — image, smaller file", still("jpg")],
+    ["PDF — one page, for docs & print", still("pdf")],
+    "-",
+    sizePicker(),
+    ["GIF — moving packets", movie("gif")],
+    ...(steps ? [["GIF — plays the steps", movie("gif-steps")]] : []),
+    ["MP4 — video, moving packets", movie("mp4")],
+    ...(steps ? [["MP4 — video, plays the steps", movie("mp4-steps")]] : []),
   ]);
 }
 
-/** A GIF takes a few seconds, so its progress shows in the toast. */
+/** Small | Medium | High, for GIF and MP4. */
+function sizePicker() {
+  const buttons = Object.entries(SIZES).map(([size, px]) => h("button", {
+    "data-size": size, "data-tip": `${px} px`, "data-tip-desc": "Longest side of the diagram in GIF and MP4 files.",
+    onclick: () => { setExportSize(/** @type {keyof SIZES} */ (size)); mark(); },
+  }, size[0].toUpperCase() + size.slice(1)));
+  const mark = () => buttons.forEach((b) => {
+    const on = b.dataset.size === exportSize();
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  mark();
+  return h("div", { class: "menu-size" }, "Size", h("div", { class: "seg", role: "group", "aria-label": "GIF and MP4 size" }, buttons));
+}
+
+/** GIFs and videos take a while, so their progress shows in the toast. */
 let making = false;
-/** @param {"gif" | "gif-steps"} format */
-async function exportGif(format) {
+/** @param {import("../export.js").MovieFormat} format */
+async function makeMovie(format) {
   if (making) return;
   making = true;
   const t = /** @type {HTMLElement} */ (document.getElementById("toast"));
-  const show = (/** @type {number} */ share) => { t.textContent = `Making GIF… ${Math.round(share * 100)}%`; t.classList.add("show"); };
+  const what = format.startsWith("mp4") ? "video" : "GIF";
+  const show = (/** @type {number} */ share) => { t.textContent = `Making ${what}… ${Math.round(share * 100)}%`; t.classList.add("show"); };
   show(0);
   try {
-    await exportPage(format, show);
+    await exportMovie(format, show);
   } catch (err) {
     alert(`Export failed: ${/** @type {Error} */ (err).message}`);
   } finally {

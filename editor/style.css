@@ -315,5 +315,9 @@ body.present .narration { display: flex; flex-direction: column; gap: 12px; padd
 .diff span { font-size: 10.5px; border-radius: 4px; padding: 1px 6px; background: #dff0d3; }
 .diff span.anim { background: #e6defa; }
 .menu .menu-check { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 6px; cursor: pointer; user-select: none; }
+.menu .menu-size { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 9px; }
+.menu .menu-size .seg { box-shadow: none; }
+.menu .menu-size button { border-radius: 0; padding: 4px 10px; }
+.menu .menu-size button.on { background: var(--green); }
 .menu .menu-check:hover { background: #efe7d8; }
 .menu .menu-check input { margin: 0; accent-color: var(--green-d); }
