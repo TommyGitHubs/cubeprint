@@ -1,15 +1,19 @@
 // @ts-check
-// Export the current page as SVG, PNG, JPG or PDF. No libraries:
+// Export the current page as SVG, PNG, JPG, PDF or animated GIF. No libraries:
 // raster formats draw the exported SVG onto a <canvas>; the PDF is a one-page file that
 // embeds that JPG (written by hand below), sized to the diagram.
+// The GIF is a seamless loop of the packets moving along the links (encoder: gif.js).
+import { el } from "../iso/primitives.js";
 import { download } from "./dom.js";
+import { buildPalette, gifEncoder } from "./gif.js";
 import { state } from "./store.js";
 import { exportSVG } from "./canvas.js";
 
-/** @typedef {"svg" | "png" | "jpg" | "pdf"} Format */
+/** @typedef {"svg" | "png" | "jpg" | "pdf" | "gif"} Format */
 
 /** Pixels per SVG unit for raster exports (2 = crisp on retina screens and in print). */
 const SCALE = 2;
+const GIF = { delay: 5, maxSide: 1920, minLoop: 3, maxLoop: 6 }; // delay = 1/100 s per frame (20 fps), maxSide in px, loops in s
 const LS_GRID = "iso.export.grid";
 
 /** Whether exports include the floor grid. On by default; remembered per browser. */
@@ -17,11 +21,15 @@ export const exportGrid = () => localStorage.getItem(LS_GRID) !== "0";
 /** @param {boolean} on */
 export const setExportGrid = (on) => localStorage.setItem(LS_GRID, on ? "1" : "0");
 
-/** @param {Format} format */
-export async function exportPage(format) {
+/**
+ * @param {Format} format
+ * @param {(share: number) => void} [onProgress] called with 0–1 while a GIF is being made
+ */
+export async function exportPage(format, onProgress) {
   const svg = exportSVG({ grid: exportGrid() });
   const base = `${state.name.split("/").pop()}-${state.pageId}`;
   if (format === "svg") return download(`${base}.svg`, svg, "image/svg+xml");
+  if (format === "gif") return download(`${base}.gif`, await animate(svg, onProgress), "image/gif");
   const canvas = await rasterize(svg);
   if (format === "png") return download(`${base}.png`, await toBlob(canvas, "image/png"), "image/png");
   const jpg = await toBlob(canvas, "image/jpeg", 0.95);
@@ -30,21 +38,31 @@ export async function exportPage(format) {
   return download(`${base}.pdf`, pdf, "application/pdf");
 }
 
-/** @param {string} svg @returns {Promise<HTMLCanvasElement>} */
-function rasterize(svg) {
+/** Size of an exported SVG, from its root tag. @param {string} svg */
+function sizeOf(svg) {
+  const head = svg.slice(0, svg.indexOf(">")); // the root <svg …> tag only
+  return { w: Number(head.match(/\swidth="(\d+)"/)?.[1] ?? 800), h: Number(head.match(/\sheight="(\d+)"/)?.[1] ?? 600) };
+}
+
+/**
+ * @param {string} svg
+ * @param {{scale?: number, paper?: boolean}} [o] paper: fill the background first (default true)
+ * @returns {Promise<HTMLCanvasElement>}
+ */
+function rasterize(svg, { scale = SCALE, paper = true } = {}) {
   return new Promise((resolve, reject) => {
-    const head = svg.slice(0, svg.indexOf(">")); // the root <svg …> tag only
-    const w = Number(head.match(/\swidth="(\d+)"/)?.[1] ?? 800);
-    const hgt = Number(head.match(/\sheight="(\d+)"/)?.[1] ?? 600);
+    const { w, h } = sizeOf(svg);
     const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
     const img = new Image();
     img.onload = () => {
       const c = document.createElement("canvas");
-      c.width = Math.round(w * SCALE);
-      c.height = Math.round(hgt * SCALE);
+      c.width = Math.round(w * scale);
+      c.height = Math.round(h * scale);
       const ctx = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d"));
-      ctx.fillStyle = "#faf6ee";
-      ctx.fillRect(0, 0, c.width, c.height);
+      if (paper) {
+        ctx.fillStyle = "#faf6ee";
+        ctx.fillRect(0, 0, c.width, c.height);
+      }
       ctx.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
       resolve(c);
@@ -52,6 +70,116 @@ function rasterize(svg) {
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("could not render the SVG")); };
     img.src = url;
   });
+}
+
+/**
+ * Animated GIF of an exported page. The page is rasterized once, as two layers: what is under the
+ * packets (floor, regions, links) and what is over them (blocks, labels). Each frame is
+ * under + packets + over. A page without flows gives a single still frame.
+ * @param {string} svg @param {(share: number) => void} [onProgress] @returns {Promise<Blob>}
+ */
+async function animate(svg, onProgress) {
+  const { w, h } = sizeOf(svg);
+  const scale = Math.min(SCALE, GIF.maxSide / Math.max(w, h));
+  const { under, over, packets, origin } = splitAtPackets(svg);
+  const below = await rasterize(under, { scale });
+  const above = await rasterize(over, { scale, paper: false });
+
+  const { width, height } = below;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d", { willReadFrequently: true }));
+  const loop = loopSeconds(packets.map((p) => p.dur));
+  const frames = packets.length ? Math.round((loop * 100) / GIF.delay) : 1;
+
+  /** Pixels at frame `i`. */
+  const draw = (/** @type {number} */ i) => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(below, 0, 0);
+    ctx.setTransform(scale, 0, 0, scale, -origin.x * scale, -origin.y * scale);
+    for (const p of packets) {
+      const along = (p.phase + (i / frames) * rounds(loop, p.dur)) % 1; // whole rounds per loop → no jump when it restarts
+      const { x, y } = p.path.getPointAtLength((p.reverse ? 1 - along : along) * p.length);
+      ctx.beginPath();
+      ctx.arc(x, y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.fill;
+      ctx.fill();
+      ctx.strokeStyle = p.stroke;
+      ctx.lineWidth = p.strokeWidth;
+      ctx.stroke();
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(above, 0, 0);
+    return new Uint32Array(ctx.getImageData(0, 0, width, height).data.buffer);
+  };
+
+  const samples = [...new Set([0, 0.25, 0.5, 0.75].map((k) => Math.floor(k * frames)))].map(draw);
+  const packetColors = packets.flatMap((p) => [p.fill, p.stroke]).map(hexToBGR);
+  const gif = gifEncoder(width, height, buildPalette(samples, packetColors), GIF.delay);
+  for (let i = 0; i < frames; i++) {
+    gif.add(draw(i));
+    onProgress?.((i + 1) / frames);
+    await new Promise((r) => setTimeout(r)); // let the page repaint
+  }
+  return gif.finish();
+}
+
+/** Cut an exported SVG into the layers under and over the packets, plus the packets themselves. @param {string} svg */
+function splitAtPackets(svg) {
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  const root = doc.documentElement;
+  const [x, y] = (root.getAttribute("viewBox") ?? "0 0").split(" ").map(Number);
+  const circles = [...doc.querySelectorAll("[data-packet]")];
+  const packets = circles.map((c) => {
+    const motion = /** @type {Element} */ (c.querySelector("animateMotion"));
+    const path = /** @type {SVGPathElement} */ (el("path", { d: motion.getAttribute("path") }));
+    const dur = parseFloat(motion.getAttribute("dur") ?? "1");
+    return {
+      path, dur, length: path.getTotalLength(),
+      phase: -parseFloat(motion.getAttribute("begin") ?? "0") / dur,
+      reverse: motion.getAttribute("keyPoints") === "1;0",
+      r: Number(c.getAttribute("r")),
+      fill: c.getAttribute("fill") ?? "#ffffff",
+      stroke: c.getAttribute("stroke") ?? "#000000",
+      strokeWidth: Number(c.getAttribute("stroke-width")),
+    };
+  });
+  const text = () => new XMLSerializer().serializeToString(doc);
+  const packetG = circles[0]?.parentElement;
+  if (!packetG) { // nothing moves: everything is "under"
+    const under = text();
+    for (const n of [...root.children]) n.remove();
+    return { under, over: text(), packets, origin: { x, y } };
+  }
+  const scene = /** @type {Element} */ (packetG.parentElement);
+  const cut = [...scene.children].indexOf(packetG);
+  const overParts = [...scene.children].slice(cut + 1);
+  for (const n of overParts) n.remove();
+  packetG.remove();
+  const under = text();
+  scene.replaceChildren(...overParts);
+  for (const n of [...root.children]) if (n !== scene && n.tagName !== "defs") n.remove();
+  return { under, over: text(), packets, origin: { x, y } };
+}
+
+/** How many times a packet travels its link during one loop. */
+const rounds = (/** @type {number} */ loop, /** @type {number} */ dur) => Math.max(1, Math.round(loop / dur));
+
+/** Loop length at which whole rounds change the packets' speeds the least. @param {number[]} durs */
+function loopSeconds(durs) {
+  let best = GIF.minLoop, least = Infinity;
+  for (let t = GIF.minLoop; t <= GIF.maxLoop + 1e-9; t += 0.25) {
+    const off = Math.max(0, ...durs.map((d) => Math.abs(Math.log((rounds(t, d) * d) / t))));
+    if (off < least - 1e-9) { least = off; best = t; }
+  }
+  return best;
+}
+
+/** "#rrggbb" or "#rgb" → 0xBBGGRR, the pixel order of ImageData. @param {string} hex */
+function hexToBGR(hex) {
+  const v = parseInt(hex.length === 4 ? hex.replace(/[^#]/g, "$&$&").slice(1) : hex.slice(1), 16);
+  return ((v & 255) << 16) | (v & 0xff00) | (v >> 16);
 }
 
 /** @param {HTMLCanvasElement} c @param {string} type @param {number} [q] @returns {Promise<Blob>} */

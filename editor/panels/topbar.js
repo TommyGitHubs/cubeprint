@@ -38,7 +38,7 @@ export function renderTopbar(root) {
     h("button", { class: "ghost", title: "Undo (⌘Z)", disabled: !canUndo(), onclick: undo }, "↶"),
     h("button", { class: "ghost", title: "Redo (⇧⌘Z)", disabled: !canRedo(), onclick: redo }, "↷"),
     h("button", { class: "btn", onclick: () => { state.tab = "source"; if (present) setMode("design"); emit(); } }, "{ } Source"),
-    h("button", { class: "btn primary", "data-tip": "Export", "data-tip-desc": "Download the current page as SVG, PNG, JPG or PDF. The floor grid is included unless you turn it off in this menu.", onclick: exportMenu }, "⇪ Export ▾"),
+    h("button", { class: "btn primary", "data-tip": "Export", "data-tip-desc": "Download the current page as SVG, PNG, JPG, PDF or animated GIF. The floor grid is included unless you turn it off in this menu.", onclick: exportMenu }, "⇪ Export ▾"),
   );
 }
 
@@ -54,5 +54,24 @@ function exportMenu(e) {
     ["PNG — image, sharp (2×)", run("png")],
     ["JPG — image, smaller file", run("jpg")],
     ["PDF — one page, for docs & print", run("pdf")],
+    ["GIF — animated, moving packets", exportGif],
   ]);
+}
+
+/** A GIF takes a few seconds, so its progress shows in the toast. */
+let making = false;
+async function exportGif() {
+  if (making) return;
+  making = true;
+  const t = /** @type {HTMLElement} */ (document.getElementById("toast"));
+  const show = (/** @type {number} */ share) => { t.textContent = `Making GIF… ${Math.round(share * 100)}%`; t.classList.add("show"); };
+  show(0);
+  try {
+    await exportPage("gif", show);
+  } catch (err) {
+    alert(`Export failed: ${/** @type {Error} */ (err).message}`);
+  } finally {
+    making = false;
+    t.classList.remove("show");
+  }
 }
